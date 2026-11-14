@@ -7592,7 +7592,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4082853533174749640}
   m_Layer: 0
-  m_Name: Canteen
+  m_Name: 2nd Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9698,7 +9698,7 @@ GameObject:
   - component: {fileID: 6447752606093669030}
   - component: {fileID: 8722567320665674639}
   m_Layer: 0
-  m_Name: Center (1)
+  m_Name: Origin Main
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9922,7 +9922,7 @@ GameObject:
   - component: {fileID: 3024633208464970243}
   - component: {fileID: 105327957286068193}
   m_Layer: 0
-  m_Name: Center
+  m_Name: Origin Canteen
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

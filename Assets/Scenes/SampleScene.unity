@@ -2824,6 +2824,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3000000001}
   - component: {fileID: 3000000004}
+  - component: {fileID: 3000000050}
   m_Layer: 5
   m_Name: Navigation Safe Area
   m_TagString: Untagged
@@ -4150,3 +4151,24 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3000000050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2e00d4877914807b2274f116489728a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::NavigationKeyboardLayout
+  roomInput: {fileID: 802795469}
+  destinationCard: {fileID: 3000000026}
+  header: {fileID: 3000000006}
+  cardHeading: {fileID: 3000000031}
+  cardAccent: {fileID: 3000000035}
+  cardHint: {fileID: 3000000047}
+  dropdownLabel: {fileID: 3000000039}
+  roomDropdown: {fileID: 1457334560}
+  inputLabel: {fileID: 3000000043}
