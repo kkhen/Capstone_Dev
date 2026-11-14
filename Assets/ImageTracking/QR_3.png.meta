@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0ccb709f68a88d440be5fbe431597f6d
+guid: 3f95a51b45775d544865428ab5216fee
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3426483920425678176
-    second: zz_0
+      213: 8433081072027436999
+    second: QR_3_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: zz_0
+      name: QR_3_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 480
-        height: 640
+        width: 406
+        height: 406
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0aa8076570fa270d0800000000000000
-      internalID: -3426483920425678176
+      spriteID: 7c7044cfd82580570800000000000000
+      internalID: 8433081072027436999
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      zz_0: -3426483920425678176
+      QR_3_0: 8433081072027436999
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

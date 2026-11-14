@@ -6,6 +6,7 @@ using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 public class IndoorNavigation : MonoBehaviour
 {
@@ -14,6 +15,17 @@ public class IndoorNavigation : MonoBehaviour
     [SerializeField] private ARTrackedImageManager m_TrackedImageManager;
     [SerializeField] private GameObject trackedImagePrefab;
     [SerializeField] private LineRenderer line;
+
+    [Serializable]
+    private class ImageOrigin
+    {
+        public string imageName;
+        public Transform origin;
+    }
+
+    [Header("Image Placement")]
+    [Tooltip("Map each reference image name to its placement point inside the floor prefab.")]
+    [SerializeField] private ImageOrigin[] imageOrigins = Array.Empty<ImageOrigin>();
 
     [Header("Room Selection")]
     [SerializeField] private TMP_Dropdown roomDropdown;
@@ -25,6 +37,8 @@ public class IndoorNavigation : MonoBehaviour
     private NavMeshSurface navMeshSurface;
     private NavMeshPath navMeshPath;
     private GameObject navigationBase;
+    private TrackableId? activeImageId;
+    private HashSet<TrackableId> previouslyTrackedImages = new HashSet<TrackableId>();
 
     private void Start()
     {
@@ -80,6 +94,7 @@ public class IndoorNavigation : MonoBehaviour
     private void OnDisable()
     {
         m_TrackedImageManager.trackablesChanged.RemoveListener(OnChanged);
+        previouslyTrackedImages.Clear();
     }
 
     private void OnDestroy()
@@ -91,18 +106,47 @@ public class IndoorNavigation : MonoBehaviour
     private void OnChanged(
         ARTrackablesChangedEventArgs<ARTrackedImage> eventArgs)
     {
-        foreach (var newImage in eventArgs.added)
+        ARTrackedImage newlyTrackedImage = null;
+        ARTrackedImage activeImage = null;
+        ARTrackedImage fallbackImage = null;
+        var currentlyTrackedImages = new HashSet<TrackableId>();
+
+        foreach (var image in m_TrackedImageManager.trackables)
         {
-            // This version assumes one QR image / one active floor prefab.
-            if (navigationBase != null)
-                Destroy(navigationBase);
+            // Limited/lost image poses must not move the floor.
+            if (image.trackingState != TrackingState.Tracking ||
+                FindImageOrigin(image.referenceImage.name) == null)
+                continue;
 
-            navigationBase = Instantiate(trackedImagePrefab);
+            currentlyTrackedImages.Add(image.trackableId);
+            if (fallbackImage == null)
+                fallbackImage = image;
+            if (activeImageId == image.trackableId)
+                activeImage = image;
+            if (newlyTrackedImage == null && !previouslyTrackedImages.Contains(image.trackableId))
+                newlyTrackedImage = image;
+        }
 
-            navigationBase.transform.SetPositionAndRotation(
-                newImage.pose.position,
-                Quaternion.Euler(0, newImage.pose.rotation.eulerAngles.y, 0)
-            );
+        previouslyTrackedImages = currentlyTrackedImages;
+
+        // A newly acquired marker can realign the floor. Otherwise keep following
+        // the active marker so two visible images cannot fight over placement.
+        ARTrackedImage placementImage = newlyTrackedImage ?? activeImage ?? fallbackImage;
+        if (placementImage == null)
+            return;
+
+        Transform origin = FindImageOrigin(placementImage.referenceImage.name);
+        Transform prefabRoot = trackedImagePrefab.transform;
+        Vector3 localOriginPosition = prefabRoot.InverseTransformPoint(origin.position);
+        Quaternion localOriginRotation = Quaternion.Inverse(prefabRoot.rotation) * origin.rotation;
+        Quaternion floorRotation = Quaternion.Euler(
+            0, placementImage.pose.rotation.eulerAngles.y - localOriginRotation.eulerAngles.y, 0);
+        Vector3 floorPosition = placementImage.pose.position -
+            floorRotation * Vector3.Scale(localOriginPosition, prefabRoot.localScale);
+
+        if (navigationBase == null)
+        {
+            navigationBase = Instantiate(trackedImagePrefab, floorPosition, floorRotation);
 
             navigationTargets = navigationBase
                 .GetComponentsInChildren<NavigationTarget>(true)
@@ -117,21 +161,26 @@ public class IndoorNavigation : MonoBehaviour
 
             FillRoomDropdown();
         }
-
-        foreach (var updatedImage in eventArgs.updated)
+        else
         {
-            if (navigationBase == null)
-                continue;
-
-            navigationBase.transform.SetPositionAndRotation(
-                updatedImage.pose.position,
-                Quaternion.Euler(
-                    0,
-                    updatedImage.pose.rotation.eulerAngles.y,
-                    0
-                )
-            );
+            navigationBase.transform.SetPositionAndRotation(floorPosition, floorRotation);
         }
+
+        if (activeImageId != placementImage.trackableId)
+            Debug.Log($"Floor aligned using {placementImage.referenceImage.name} at {origin.name}.");
+        activeImageId = placementImage.trackableId;
+    }
+
+    private Transform FindImageOrigin(string imageName)
+    {
+        foreach (ImageOrigin mapping in imageOrigins)
+        {
+            if (mapping != null && mapping.origin != null &&
+                string.Equals(mapping.imageName, imageName, StringComparison.Ordinal))
+                return mapping.origin;
+        }
+
+        return null;
     }
 
     private void FillRoomDropdown()

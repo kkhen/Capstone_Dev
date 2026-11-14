@@ -1997,6 +1997,11 @@ MonoBehaviour:
   line: {fileID: 250321543}
   roomDropdown: {fileID: 1457334561}
   roomInput: {fileID: 802795469}
+  imageOrigins:
+  - imageName: QR
+    origin: {fileID: 1832742603519558005, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
+  - imageName: QR_2-1
+    origin: {fileID: 1021151157241855273, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
 --- !u!1 &1661833011
 GameObject:
   m_ObjectHideFlags: 0
