@@ -1993,15 +1993,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IndoorNavigation
   player: {fileID: 1321919157}
   m_TrackedImageManager: {fileID: 722830900}
-  trackedImagePrefab: {fileID: 5732510135359993191, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
   line: {fileID: 250321543}
   roomDropdown: {fileID: 1457334561}
   roomInput: {fileID: 802795469}
-  imageOrigins:
+  floorMarkers:
   - imageName: QR
+    floorPrefab: {fileID: 5732510135359993191, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
     origin: {fileID: 1832742603519558005, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
-  - imageName: QR_2-1
-    origin: {fileID: 1021151157241855273, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
+  - imageName: QR_3
+    floorPrefab: {fileID: 7042513926318136364, guid: fd10dd38777b9474c84af2b09ed38ba8, type: 3}
+    origin: {fileID: 3664824579192761271, guid: fd10dd38777b9474c84af2b09ed38ba8, type: 3}
 --- !u!1 &1661833011
 GameObject:
   m_ObjectHideFlags: 0

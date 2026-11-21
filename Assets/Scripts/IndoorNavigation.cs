@@ -13,19 +13,19 @@ public class IndoorNavigation : MonoBehaviour
     [Header("Navigation")]
     [SerializeField] private Transform player;
     [SerializeField] private ARTrackedImageManager m_TrackedImageManager;
-    [SerializeField] private GameObject trackedImagePrefab;
     [SerializeField] private LineRenderer line;
 
     [Serializable]
-    private class ImageOrigin
+    private class FloorMarker
     {
         public string imageName;
+        public GameObject floorPrefab;
         public Transform origin;
     }
 
-    [Header("Image Placement")]
-    [Tooltip("Map each reference image name to its placement point inside the floor prefab.")]
-    [SerializeField] private ImageOrigin[] imageOrigins = Array.Empty<ImageOrigin>();
+    [Header("Floor Selection")]
+    [Tooltip("Map each reference image to its floor prefab and placement point.")]
+    [SerializeField] private FloorMarker[] floorMarkers = Array.Empty<FloorMarker>();
 
     [Header("Room Selection")]
     [SerializeField] private TMP_Dropdown roomDropdown;
@@ -37,8 +37,14 @@ public class IndoorNavigation : MonoBehaviour
     private NavMeshSurface navMeshSurface;
     private NavMeshPath navMeshPath;
     private GameObject navigationBase;
+    private GameObject activeFloorPrefab;
     private TrackableId? activeImageId;
     private HashSet<TrackableId> previouslyTrackedImages = new HashSet<TrackableId>();
+
+#if UNITY_EDITOR
+    public const string EditorPreviewSessionKey = "Capstone.FloorPreviewImage";
+    private bool editorPreviewActive;
+#endif
 
     private void Start()
     {
@@ -56,6 +62,13 @@ public class IndoorNavigation : MonoBehaviour
         roomInput.onEndEdit.AddListener(SelectFromInput);
 
         line.positionCount = 0;
+
+#if UNITY_EDITOR
+        string previewImage = UnityEditor.SessionState.GetString(EditorPreviewSessionKey, "");
+        UnityEditor.SessionState.EraseString(EditorPreviewSessionKey);
+        if (!string.IsNullOrEmpty(previewImage))
+            StartCoroutine(StartEditorPreview(previewImage));
+#endif
     }
 
     private void Update()
@@ -106,6 +119,11 @@ public class IndoorNavigation : MonoBehaviour
     private void OnChanged(
         ARTrackablesChangedEventArgs<ARTrackedImage> eventArgs)
     {
+#if UNITY_EDITOR
+        // Simulation images must not replace the floor explicitly chosen for testing.
+        if (editorPreviewActive)
+            return;
+#endif
         ARTrackedImage newlyTrackedImage = null;
         ARTrackedImage activeImage = null;
         ARTrackedImage fallbackImage = null;
@@ -115,7 +133,7 @@ public class IndoorNavigation : MonoBehaviour
         {
             // Limited/lost image poses must not move the floor.
             if (image.trackingState != TrackingState.Tracking ||
-                FindImageOrigin(image.referenceImage.name) == null)
+                FindFloorMarker(image.referenceImage.name) == null)
                 continue;
 
             currentlyTrackedImages.Add(image.trackableId);
@@ -135,18 +153,37 @@ public class IndoorNavigation : MonoBehaviour
         if (placementImage == null)
             return;
 
-        Transform origin = FindImageOrigin(placementImage.referenceImage.name);
-        Transform prefabRoot = trackedImagePrefab.transform;
+        FloorMarker marker = FindFloorMarker(placementImage.referenceImage.name);
+        ShowFloorAtMarkerPose(marker, placementImage.pose);
+
+        if (activeImageId != placementImage.trackableId)
+            Debug.Log($"Floor aligned using {placementImage.referenceImage.name} at {marker.origin.name}.");
+        activeImageId = placementImage.trackableId;
+    }
+
+    private void ShowFloorAtMarkerPose(FloorMarker marker, Pose markerPose)
+    {
+        Transform origin = marker.origin;
+        Transform prefabRoot = marker.floorPrefab.transform;
         Vector3 localOriginPosition = prefabRoot.InverseTransformPoint(origin.position);
         Quaternion localOriginRotation = Quaternion.Inverse(prefabRoot.rotation) * origin.rotation;
         Quaternion floorRotation = Quaternion.Euler(
-            0, placementImage.pose.rotation.eulerAngles.y - localOriginRotation.eulerAngles.y, 0);
-        Vector3 floorPosition = placementImage.pose.position -
+            0, markerPose.rotation.eulerAngles.y - localOriginRotation.eulerAngles.y, 0);
+        Vector3 floorPosition = markerPose.position -
             floorRotation * Vector3.Scale(localOriginPosition, prefabRoot.localScale);
 
-        if (navigationBase == null)
+        if (navigationBase == null || activeFloorPrefab != marker.floorPrefab)
         {
-            navigationBase = Instantiate(trackedImagePrefab, floorPosition, floorRotation);
+            if (navigationBase != null)
+            {
+                // Disable immediately so the previous floor's NavMesh is removed
+                // before the new floor is registered. Destroy completes this frame.
+                navigationBase.SetActive(false);
+                Destroy(navigationBase);
+            }
+
+            navigationBase = Instantiate(marker.floorPrefab, floorPosition, floorRotation);
+            activeFloorPrefab = marker.floorPrefab;
 
             navigationTargets = navigationBase
                 .GetComponentsInChildren<NavigationTarget>(true)
@@ -155,6 +192,10 @@ public class IndoorNavigation : MonoBehaviour
 
             navMeshSurface = navigationBase
                 .GetComponentInChildren<NavMeshSurface>();
+
+            if (navMeshSurface == null || navMeshSurface.navMeshData == null)
+                Debug.LogWarning($"{activeFloorPrefab.name} needs baked navigation data. " +
+                    "Use Tools > Capstone > Bake 3rd Floor Navigation before testing this floor.");
 
             selectedTarget = null;
             line.positionCount = 0;
@@ -165,19 +206,60 @@ public class IndoorNavigation : MonoBehaviour
         {
             navigationBase.transform.SetPositionAndRotation(floorPosition, floorRotation);
         }
-
-        if (activeImageId != placementImage.trackableId)
-            Debug.Log($"Floor aligned using {placementImage.referenceImage.name} at {origin.name}.");
-        activeImageId = placementImage.trackableId;
     }
 
-    private Transform FindImageOrigin(string imageName)
+#if UNITY_EDITOR
+    private System.Collections.IEnumerator StartEditorPreview(string imageName)
     {
-        foreach (ImageOrigin mapping in imageOrigins)
+        // Allow the simulation camera to initialize before positioning the floor.
+        yield return null;
+        PreviewFloorInEditor(imageName);
+    }
+
+    public void PreviewFloorInEditor(string imageName)
+    {
+        if (!Application.isPlaying)
+            return;
+
+        FloorMarker marker = FindFloorMarker(imageName);
+        if (marker == null)
         {
-            if (mapping != null && mapping.origin != null &&
+            Debug.LogError($"No floor is configured for editor preview image '{imageName}'. Reload SampleScene.");
+            return;
+        }
+
+        editorPreviewActive = true;
+        // Put the marker's floor-level origin underneath the simulated camera.
+        Vector3 markerPosition = new Vector3(player.position.x, 0, player.position.z);
+        ShowFloorAtMarkerPose(marker, new Pose(markerPosition, Quaternion.identity));
+        if (navMeshSurface != null && navMeshSurface.navMeshData != null)
+        {
+            // Start on a walkable point rather than inside a wall at the origin.
+            if (NavMesh.SamplePosition(markerPosition, out NavMeshHit startPoint, 5, NavMesh.AllAreas))
+            {
+                Vector3 shift = markerPosition - startPoint.position;
+                shift.y = 0;
+                navigationBase.transform.position += shift;
+                navMeshSurface.RemoveData();
+                navMeshSurface.AddData();
+            }
+        }
+
+        UnityEditor.Selection.activeGameObject = navigationBase;
+        if (UnityEditor.SceneView.lastActiveSceneView != null)
+            UnityEditor.SceneView.lastActiveSceneView.FrameSelected();
+        Debug.Log($"Editor preview: {marker.floorPrefab.name}. Select a room in Game view; inspect the path in Scene view.");
+    }
+#endif
+
+    private FloorMarker FindFloorMarker(string imageName)
+    {
+        foreach (FloorMarker mapping in floorMarkers)
+        {
+            if (mapping != null && mapping.floorPrefab != null && mapping.origin != null &&
+                mapping.origin.IsChildOf(mapping.floorPrefab.transform) &&
                 string.Equals(mapping.imageName, imageName, StringComparison.Ordinal))
-                return mapping.origin;
+                return mapping;
         }
 
         return null;
