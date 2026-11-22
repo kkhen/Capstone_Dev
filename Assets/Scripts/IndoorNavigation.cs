@@ -13,6 +13,7 @@ public class IndoorNavigation : MonoBehaviour
     [Header("Navigation")]
     [SerializeField] private Transform player;
     [SerializeField] private ARTrackedImageManager m_TrackedImageManager;
+    [SerializeField] private ARAnchorManager m_AnchorManager;
     [SerializeField] private LineRenderer line;
 
     [Serializable]
@@ -40,6 +41,9 @@ public class IndoorNavigation : MonoBehaviour
     private GameObject activeFloorPrefab;
     private TrackableId? activeImageId;
     private HashSet<TrackableId> previouslyTrackedImages = new HashSet<TrackableId>();
+    private ARAnchor floorAnchor;
+    private TrackableId? pendingAnchorImageId;
+    private int anchorRequestVersion;
 
 #if UNITY_EDITOR
     public const string EditorPreviewSessionKey = "Capstone.FloorPreviewImage";
@@ -108,10 +112,18 @@ public class IndoorNavigation : MonoBehaviour
     {
         m_TrackedImageManager.trackablesChanged.RemoveListener(OnChanged);
         previouslyTrackedImages.Clear();
+        CancelPendingAnchor();
     }
 
     private void OnDestroy()
     {
+        CancelPendingAnchor();
+        if (navigationBase != null)
+        {
+            navigationBase.SetActive(false);
+            Destroy(navigationBase);
+        }
+        ReleaseAnchor(m_AnchorManager, floorAnchor);
         roomDropdown.onValueChanged.RemoveListener(SelectFromDropdown);
         roomInput.onEndEdit.RemoveListener(SelectFromInput);
     }
@@ -126,6 +138,7 @@ public class IndoorNavigation : MonoBehaviour
 #endif
         ARTrackedImage newlyTrackedImage = null;
         ARTrackedImage activeImage = null;
+        ARTrackedImage pendingImage = null;
         ARTrackedImage fallbackImage = null;
         var currentlyTrackedImages = new HashSet<TrackableId>();
 
@@ -141,24 +154,118 @@ public class IndoorNavigation : MonoBehaviour
                 fallbackImage = image;
             if (activeImageId == image.trackableId)
                 activeImage = image;
+            if (pendingAnchorImageId == image.trackableId)
+                pendingImage = image;
             if (newlyTrackedImage == null && !previouslyTrackedImages.Contains(image.trackableId))
                 newlyTrackedImage = image;
         }
 
         previouslyTrackedImages = currentlyTrackedImages;
 
-        // A newly acquired marker can realign the floor. Otherwise keep following
-        // the active marker so two visible images cannot fight over placement.
-        ARTrackedImage placementImage = newlyTrackedImage ?? activeImage ?? fallbackImage;
+        // Prefer a new scan, then finish any pending placement. This avoids
+        // canceling an async floor switch just because the old QR is still visible.
+        ARTrackedImage placementImage = newlyTrackedImage ?? pendingImage ?? activeImage ?? fallbackImage;
         if (placementImage == null)
             return;
 
         FloorMarker marker = FindFloorMarker(placementImage.referenceImage.name);
-        ShowFloorAtMarkerPose(marker, placementImage.pose);
+        if (floorAnchor != null && activeFloorPrefab == marker.floorPrefab)
+        {
+            // Once accepted, the anchor owns this floor's pose. Looking back at
+            // the same QR must not make the whole environment jump into a new pose.
+            CancelPendingAnchor();
+            return;
+        }
 
-        if (activeImageId != placementImage.trackableId)
-            Debug.Log($"Floor aligned using {placementImage.referenceImage.name} at {marker.origin.name}.");
-        activeImageId = placementImage.trackableId;
+        if (pendingAnchorImageId == placementImage.trackableId)
+            return;
+
+        if (m_AnchorManager == null || !m_AnchorManager.isActiveAndEnabled ||
+            m_AnchorManager.subsystem == null || !m_AnchorManager.subsystem.running)
+            return;
+
+        AnchorFloorAsync(marker, placementImage);
+    }
+
+    private async void AnchorFloorAsync(FloorMarker marker, ARTrackedImage image)
+    {
+        int requestVersion = ++anchorRequestVersion;
+        pendingAnchorImageId = image.trackableId;
+        ARAnchorManager manager = m_AnchorManager;
+        ARAnchor createdAnchor = null;
+
+        try
+        {
+            // Preserve the existing level-floor/yaw alignment. The anchor is
+            // created near the QR, rather than tracking the image every frame.
+            Pose imagePose = image.pose;
+            var anchorPose = new Pose(imagePose.position,
+                Quaternion.Euler(0, imagePose.rotation.eulerAngles.y, 0));
+            var result = await manager.TryAddAnchorAsync(anchorPose);
+            if (result.status.IsSuccess())
+                createdAnchor = result.value;
+
+            // A late completion must not replace a newer scan or recreate a floor
+            // after the controller has been disabled/destroyed or previewed.
+            if (this == null || !isActiveAndEnabled || requestVersion != anchorRequestVersion)
+                return;
+
+            if (createdAnchor == null)
+            {
+                Debug.LogWarning($"Could not anchor {marker.floorPrefab.name}: {result.status}. " +
+                    "Keep the QR visible and try again.");
+                return;
+            }
+
+            if (image == null || image.trackingState != TrackingState.Tracking)
+                return;
+
+            ARAnchor previousAnchor = floorAnchor;
+            Transform anchorTransform = createdAnchor.transform;
+            ShowFloorAtMarkerPose(marker, new Pose(anchorTransform.position, anchorTransform.rotation));
+            navigationBase.transform.SetParent(anchorTransform, true);
+            createdAnchor.gameObject.name = marker.floorPrefab.name + " Anchor";
+            floorAnchor = createdAnchor;
+            createdAnchor = null; // Ownership transferred to the active floor.
+            activeImageId = image.trackableId;
+            ReleaseAnchor(manager, previousAnchor);
+            Debug.Log($"Anchored {marker.floorPrefab.name} using {image.referenceImage.name}. " +
+                "Further updates from this QR will not reposition the floor.");
+        }
+        catch (Exception exception)
+        {
+            if (this != null && requestVersion == anchorRequestVersion)
+                Debug.LogWarning($"Floor anchor creation failed: {exception.Message}");
+        }
+        finally
+        {
+            // Failed or superseded requests must not leak an unused native anchor.
+            ReleaseAnchor(manager, createdAnchor);
+            if (this != null && requestVersion == anchorRequestVersion)
+                pendingAnchorImageId = null;
+        }
+    }
+
+    private void CancelPendingAnchor()
+    {
+        if (!pendingAnchorImageId.HasValue)
+            return;
+
+        ++anchorRequestVersion;
+        pendingAnchorImageId = null;
+    }
+
+    private static void ReleaseAnchor(ARAnchorManager manager, ARAnchor anchor)
+    {
+        if (anchor == null)
+            return;
+
+        if (manager != null && manager.isActiveAndEnabled && manager.subsystem != null &&
+            manager.TryRemoveAnchor(anchor))
+            return;
+
+        // During scene/session teardown, the provider may already be stopped.
+        Destroy(anchor.gameObject);
     }
 
     private void ShowFloorAtMarkerPose(FloorMarker marker, Pose markerPose)
@@ -229,6 +336,11 @@ public class IndoorNavigation : MonoBehaviour
         }
 
         editorPreviewActive = true;
+        CancelPendingAnchor();
+        if (navigationBase != null)
+            navigationBase.transform.SetParent(null, true);
+        ReleaseAnchor(m_AnchorManager, floorAnchor);
+        floorAnchor = null;
         // Put the marker's floor-level origin underneath the simulated camera.
         Vector3 markerPosition = new Vector3(player.position.x, 0, player.position.z);
         ShowFloorAtMarkerPose(marker, new Pose(markerPosition, Quaternion.identity));
