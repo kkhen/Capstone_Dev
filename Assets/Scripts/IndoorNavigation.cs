@@ -28,6 +28,9 @@ public class IndoorNavigation : MonoBehaviour
     [Tooltip("Map each reference image to its floor prefab and placement point.")]
     [SerializeField] private FloorMarker[] floorMarkers = Array.Empty<FloorMarker>();
 
+    [Header("QR Scan Guide")]
+    [SerializeField] private QrScanGuide scanGuide;
+
     [Header("Room Selection")]
     [SerializeField] private TMP_Dropdown roomDropdown;
     [SerializeField] private TMP_InputField roomInput;
@@ -44,12 +47,16 @@ public class IndoorNavigation : MonoBehaviour
     private ARAnchor floorAnchor;
     private TrackableId? pendingAnchorImageId;
     private int anchorRequestVersion;
+    private ARTrackedImage scanCandidate;
+    private bool scanPoseUpdated;
 
     // Read-only state for the minimap; navigation and placement stay owned here.
     public Transform ActiveEnvironment => navigationBase != null ? navigationBase.transform : null;
     public GameObject ActiveFloorPrefab => activeFloorPrefab;
     public string ActiveFloorName => activeFloorPrefab != null ? activeFloorPrefab.name : "Floor map";
     public Transform Destination => selectedTarget != null ? selectedTarget.transform : null;
+    public bool IsPlacingFloor => pendingAnchorImageId.HasValue;
+    public bool IsPreparingScan { get; private set; }
 
 #if UNITY_EDITOR
     public const string EditorPreviewSessionKey = "Capstone.FloorPreviewImage";
@@ -83,6 +90,8 @@ public class IndoorNavigation : MonoBehaviour
 
     private void Update()
     {
+        UpdateScanPlacement();
+
         if (navigationBase == null ||
             selectedTarget == null ||
             navMeshSurface == null)
@@ -118,6 +127,9 @@ public class IndoorNavigation : MonoBehaviour
     {
         m_TrackedImageManager.trackablesChanged.RemoveListener(OnChanged);
         previouslyTrackedImages.Clear();
+        scanCandidate = null;
+        scanPoseUpdated = IsPreparingScan = false;
+        scanGuide?.ResetScan();
         CancelPendingAnchor();
     }
 
@@ -145,6 +157,7 @@ public class IndoorNavigation : MonoBehaviour
         ARTrackedImage newlyTrackedImage = null;
         ARTrackedImage activeImage = null;
         ARTrackedImage pendingImage = null;
+        ARTrackedImage guidingImage = null;
         ARTrackedImage fallbackImage = null;
         var currentlyTrackedImages = new HashSet<TrackableId>();
 
@@ -162,6 +175,8 @@ public class IndoorNavigation : MonoBehaviour
                 activeImage = image;
             if (pendingAnchorImageId == image.trackableId)
                 pendingImage = image;
+            if (scanCandidate == image)
+                guidingImage = image;
             if (newlyTrackedImage == null && !previouslyTrackedImages.Contains(image.trackableId))
                 newlyTrackedImage = image;
         }
@@ -170,30 +185,72 @@ public class IndoorNavigation : MonoBehaviour
 
         // Prefer a new scan, then finish any pending placement. This avoids
         // canceling an async floor switch just because the old QR is still visible.
-        ARTrackedImage placementImage = newlyTrackedImage ?? pendingImage ?? activeImage ?? fallbackImage;
-        if (placementImage == null)
+        ARTrackedImage placementImage = newlyTrackedImage ?? pendingImage ?? guidingImage ?? activeImage ?? fallbackImage;
+        if (scanCandidate != placementImage)
+        {
+            scanGuide?.ResetScan();
+            scanPoseUpdated = false;
+        }
+        scanCandidate = placementImage;
+        if (placementImage != null)
+            scanPoseUpdated |= eventArgs.added.Contains(placementImage) || eventArgs.updated.Contains(placementImage);
+    }
+
+    private void UpdateScanPlacement()
+    {
+        IsPreparingScan = false;
+#if UNITY_EDITOR
+        if (editorPreviewActive) return;
+#endif
+        ARTrackedImage placementImage = scanCandidate;
+        bool freshSample = scanPoseUpdated;
+        scanPoseUpdated = false;
+        if (placementImage == null || placementImage.trackingState != TrackingState.Tracking)
+        {
+            scanGuide?.ResetScan();
+            CancelPendingAnchor();
             return;
+        }
 
         FloorMarker marker = FindFloorMarker(placementImage.referenceImage.name);
+        if (marker == null) return;
         if (floorAnchor != null && activeFloorPrefab == marker.floorPrefab)
         {
             // Once accepted, the anchor owns this floor's pose. Looking back at
             // the same QR must not make the whole environment jump into a new pose.
             CancelPendingAnchor();
+            scanGuide?.ResetScan();
             return;
         }
 
+        bool useGuide = scanGuide != null && scanGuide.isActiveAndEnabled;
+        IsPreparingScan = useGuide;
         if (pendingAnchorImageId == placementImage.trackableId)
+        {
+            if (useGuide && !scanGuide.IsImageInsideFrame(placementImage))
+            {
+                CancelPendingAnchor();
+                scanGuide.ResetScan();
+            }
             return;
+        }
+
+        CancelPendingAnchor();
 
         if (m_AnchorManager == null || !m_AnchorManager.isActiveAndEnabled ||
             m_AnchorManager.subsystem == null || !m_AnchorManager.subsystem.running)
+        {
+            IsPreparingScan = false;
+            scanGuide?.ResetScan();
             return;
+        }
 
-        AnchorFloorAsync(marker, placementImage);
+        Pose pose = new Pose(placementImage.transform.position, placementImage.transform.rotation);
+        if (!useGuide || scanGuide.TryGetStablePose(placementImage, freshSample, out pose))
+            AnchorFloorAsync(marker, placementImage, pose);
     }
 
-    private async void AnchorFloorAsync(FloorMarker marker, ARTrackedImage image)
+    private async void AnchorFloorAsync(FloorMarker marker, ARTrackedImage image, Pose acceptedPose)
     {
         int requestVersion = ++anchorRequestVersion;
         pendingAnchorImageId = image.trackableId;
@@ -204,7 +261,7 @@ public class IndoorNavigation : MonoBehaviour
         {
             // Preserve the existing level-floor/yaw alignment. The anchor is
             // created near the QR, rather than tracking the image every frame.
-            Pose imagePose = image.pose;
+            Pose imagePose = acceptedPose;
             var anchorPose = new Pose(imagePose.position,
                 Quaternion.Euler(0, imagePose.rotation.eulerAngles.y, 0));
             var result = await manager.TryAddAnchorAsync(anchorPose);
@@ -225,6 +282,8 @@ public class IndoorNavigation : MonoBehaviour
 
             if (image == null || image.trackingState != TrackingState.Tracking)
                 return;
+            if (scanGuide != null && scanGuide.isActiveAndEnabled && !scanGuide.IsImageInsideFrame(image))
+                return;
 
             ARAnchor previousAnchor = floorAnchor;
             Transform anchorTransform = createdAnchor.transform;
@@ -234,6 +293,7 @@ public class IndoorNavigation : MonoBehaviour
             floorAnchor = createdAnchor;
             createdAnchor = null; // Ownership transferred to the active floor.
             activeImageId = image.trackableId;
+            scanGuide?.ResetScan();
             ReleaseAnchor(manager, previousAnchor);
             Debug.Log($"Anchored {marker.floorPrefab.name} using {image.referenceImage.name}. " +
                 "Further updates from this QR will not reposition the floor.");
