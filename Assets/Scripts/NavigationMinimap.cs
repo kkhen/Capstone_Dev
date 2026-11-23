@@ -30,6 +30,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     [SerializeField] private RectTransform panel;
     [SerializeField] private CanvasGroup panelGroup;
     [SerializeField] private RawImage mapImage;
+    [SerializeField] private RectTransform mapViewport;
     [SerializeField] private RectTransform userArrow;
     [SerializeField] private RectTransform destinationPin;
     [SerializeField] private TMP_Text floorLabel;
@@ -71,7 +72,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     private float heading;
     private Canvas rootCanvas;
 
-    private RectTransform Viewport => mapImage.rectTransform;
+    private RectTransform Viewport => mapViewport;
     private Camera UiCamera => rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
     public bool IsPreviewingRoom => previewRoom != null;
 
@@ -110,7 +111,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         floorLabel.SetText(available ? desiredFloor.name + (IsPreviewingRoom ? " · Map preview" : "") : "Floor map");
         startNavigationButton.gameObject.SetActive(available && expanded && IsPreviewingRoom);
         recenterLabel.SetText(IsPreviewingRoom ? "Fit floor" : "Center me");
-        ((RectTransform)expandedControls.transform).anchoredPosition = new Vector2(IsPreviewingRoom ? -122 : 0, 68);
+        ((RectTransform)expandedControls.transform).anchoredPosition = new Vector2(IsPreviewingRoom ? -122 : 0, 80);
         if (!available || typing)
         {
             mapCamera.enabled = false;
@@ -315,8 +316,8 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
             LayoutExpandedPanel();
             Viewport.anchorMin = Vector2.zero;
             Viewport.anchorMax = Vector2.one;
-            Viewport.offsetMin = new Vector2(18, 118);
-            Viewport.offsetMax = new Vector2(-18, -84);
+            Viewport.offsetMin = new Vector2(24, 136);
+            Viewport.offsetMax = new Vector2(-24, -80);
             center = new Vector2(floorBounds.center.x, floorBounds.center.z);
             fitWholeFloor = true;
             followPlayer = false;
@@ -327,23 +328,25 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
             panel.anchorMin = panel.anchorMax = Vector2.one;
             panel.pivot = Vector2.one;
             panel.sizeDelta = new Vector2(420, 300);
-            panel.anchoredPosition = new Vector2(-48, -248);
+            panel.anchoredPosition = new Vector2(-48, -264);
             Viewport.anchorMin = Viewport.anchorMax = new Vector2(0.5f, 1);
             Viewport.pivot = new Vector2(0.5f, 1);
-            Viewport.sizeDelta = new Vector2(384, 200);
-            Viewport.anchoredPosition = new Vector2(0, -62);
+            Viewport.sizeDelta = new Vector2(372, 188);
+            Viewport.anchoredPosition = new Vector2(0, -64);
         }
         expandedControls.SetActive(value);
         closeButton.gameObject.SetActive(value);
         startNavigationButton.gameObject.SetActive(value && IsPreviewingRoom);
+        floorLabel.rectTransform.anchoredPosition = new Vector2(value ? -28 : 0, -32);
+        floorLabel.rectTransform.sizeDelta = new Vector2(value ? -152 : -48, 44);
         hint.SetText(value ? "Drag map or pinch to zoom" : "Tap to expand");
     }
 
     private void LayoutExpandedPanel()
     {
         Rect space = ((RectTransform)panel.parent).rect;
-        float width = Mathf.Max(1, space.width - 48);
-        float height = Mathf.Max(1, Mathf.Min(space.height - 48, width * 0.7f));
+        float width = Mathf.Max(1, space.width - 96);
+        float height = Mathf.Max(1, Mathf.Min(space.height - 96, width * 0.7f));
         panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
         panel.pivot = new Vector2(0.5f, 0.5f);
         panel.sizeDelta = new Vector2(width, height);
