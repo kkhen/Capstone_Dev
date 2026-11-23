@@ -35,7 +35,14 @@ public class IndoorNavigation : MonoBehaviour
     [SerializeField] private TMP_Dropdown roomDropdown;
     [SerializeField] private TMP_InputField roomInput;
 
-    private List<NavigationTarget> navigationTargets = new List<NavigationTarget>();
+    [Header("Room Preview")]
+    [SerializeField] private NavigationMinimap minimap;
+    [SerializeField] private RoomSelectionPopup roomPopup;
+
+    private readonly List<RoomChoice> roomChoices = new List<RoomChoice>();
+    private RoomChoice selectedRoom;
+    private bool navigationRequested;
+    private bool updatingRoomSelection;
     private NavigationTarget selectedTarget;
 
     private NavMeshSurface navMeshSurface;
@@ -57,6 +64,12 @@ public class IndoorNavigation : MonoBehaviour
     public Transform Destination => selectedTarget != null ? selectedTarget.transform : null;
     public bool IsPlacingFloor => pendingAnchorImageId.HasValue;
     public bool IsPreparingScan { get; private set; }
+    public RoomChoice SelectedRoom => selectedRoom;
+    public bool NavigationRequested => navigationRequested;
+    public bool NeedsFloorScan => navigationRequested && selectedRoom != null &&
+        (navigationBase == null || activeFloorPrefab != selectedRoom.FloorPrefab);
+    public bool IsScanningPaused => (roomPopup != null && roomPopup.IsOpen) ||
+        (minimap != null && minimap.IsPreviewingRoom);
 
 #if UNITY_EDITOR
     public const string EditorPreviewSessionKey = "Capstone.FloorPreviewImage";
@@ -68,14 +81,10 @@ public class IndoorNavigation : MonoBehaviour
         navMeshPath = new NavMeshPath();
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
-        // The first option means that no destination has been chosen yet.
-        roomDropdown.ClearOptions();
-        roomDropdown.AddOptions(new List<string> { "Select a room" });
-        roomDropdown.interactable = false;
+        BuildRoomCatalog();
+        FillRoomDropdown();
         roomDropdown.onValueChanged.AddListener(SelectFromDropdown);
 
-        roomInput.text = "";
-        roomInput.interactable = false;
         roomInput.onEndEdit.AddListener(SelectFromInput);
 
         line.positionCount = 0;
@@ -163,9 +172,11 @@ public class IndoorNavigation : MonoBehaviour
 
         foreach (var image in m_TrackedImageManager.trackables)
         {
+            FloorMarker imageMarker = FindFloorMarker(image.referenceImage.name);
             // Limited/lost image poses must not move the floor.
             if (image.trackingState != TrackingState.Tracking ||
-                FindFloorMarker(image.referenceImage.name) == null)
+                imageMarker == null ||
+                (navigationRequested && selectedRoom != null && imageMarker.floorPrefab != selectedRoom.FloorPrefab))
                 continue;
 
             currentlyTrackedImages.Add(image.trackableId);
@@ -202,6 +213,13 @@ public class IndoorNavigation : MonoBehaviour
 #if UNITY_EDITOR
         if (editorPreviewActive) return;
 #endif
+        if (IsScanningPaused)
+        {
+            scanPoseUpdated = false;
+            scanGuide?.ResetScan();
+            CancelPendingAnchor();
+            return;
+        }
         ARTrackedImage placementImage = scanCandidate;
         bool freshSample = scanPoseUpdated;
         scanPoseUpdated = false;
@@ -214,6 +232,12 @@ public class IndoorNavigation : MonoBehaviour
 
         FloorMarker marker = FindFloorMarker(placementImage.referenceImage.name);
         if (marker == null) return;
+        if (navigationRequested && selectedRoom != null && marker.floorPrefab != selectedRoom.FloorPrefab)
+        {
+            CancelPendingAnchor();
+            scanGuide?.ResetScan();
+            return;
+        }
         if (floorAnchor != null && activeFloorPrefab == marker.floorPrefab)
         {
             // Once accepted, the anchor owns this floor's pose. Looking back at
@@ -281,6 +305,8 @@ public class IndoorNavigation : MonoBehaviour
             }
 
             if (image == null || image.trackingState != TrackingState.Tracking)
+                return;
+            if (IsScanningPaused || (navigationRequested && selectedRoom != null && marker.floorPrefab != selectedRoom.FloorPrefab))
                 return;
             if (scanGuide != null && scanGuide.isActiveAndEnabled && !scanGuide.IsImageInsideFrame(image))
                 return;
@@ -358,11 +384,6 @@ public class IndoorNavigation : MonoBehaviour
             navigationBase = Instantiate(marker.floorPrefab, floorPosition, floorRotation);
             activeFloorPrefab = marker.floorPrefab;
 
-            navigationTargets = navigationBase
-                .GetComponentsInChildren<NavigationTarget>(true)
-                .OrderBy(target => target.gameObject.name)
-                .ToList();
-
             navMeshSurface = navigationBase
                 .GetComponentInChildren<NavMeshSurface>();
 
@@ -370,14 +391,12 @@ public class IndoorNavigation : MonoBehaviour
                 Debug.LogWarning($"{activeFloorPrefab.name} needs baked navigation data. " +
                     "Use Tools > Capstone > Bake 3rd Floor Navigation before testing this floor.");
 
-            selectedTarget = null;
-            line.positionCount = 0;
-
-            FillRoomDropdown();
+            BindSelectedDestination();
         }
         else
         {
             navigationBase.transform.SetPositionAndRotation(floorPosition, floorRotation);
+            BindSelectedDestination();
         }
     }
 
@@ -446,21 +465,27 @@ public class IndoorNavigation : MonoBehaviour
     private void FillRoomDropdown()
     {
         var options = new List<string> { "Select a room" };
-
-        foreach (NavigationTarget target in navigationTargets)
-            options.Add(target.gameObject.name);
+        options.AddRange(roomChoices.Select(room => room.Label));
 
         roomDropdown.ClearOptions();
         roomDropdown.AddOptions(options);
-        roomDropdown.SetValueWithoutNotify(0);
-        roomDropdown.RefreshShownValue();
+        roomDropdown.interactable = roomInput.interactable = roomChoices.Count > 0;
+        SyncRoomControls();
+    }
 
-        roomInput.SetTextWithoutNotify("");
-
-        roomDropdown.interactable = navigationTargets.Count > 0;
-        roomInput.interactable = navigationTargets.Count > 0;
-
-        Debug.Log($"Found {navigationTargets.Count} room targets.");
+    private void BuildRoomCatalog()
+    {
+        roomChoices.Clear();
+        var seen = new HashSet<GameObject>();
+        foreach (FloorMarker marker in floorMarkers.OrderBy(item => item?.floorPrefab?.name))
+        {
+            if (marker == null || marker.floorPrefab == null || marker.origin == null ||
+                !marker.origin.IsChildOf(marker.floorPrefab.transform) || !seen.Add(marker.floorPrefab))
+                continue;
+            foreach (NavigationTarget target in marker.floorPrefab.GetComponentsInChildren<NavigationTarget>(true)
+                .OrderBy(item => item.gameObject.name))
+                roomChoices.Add(new RoomChoice(marker.floorPrefab, target));
+        }
     }
 
     private void SelectFromDropdown(int dropdownIndex)
@@ -468,56 +493,96 @@ public class IndoorNavigation : MonoBehaviour
         // Index 0 is the "Select a room" placeholder.
         if (dropdownIndex == 0)
         {
-            selectedTarget = null;
-            line.positionCount = 0;
+            CancelRoomChoice();
             return;
         }
-
-        selectedTarget = navigationTargets[dropdownIndex - 1];
-        roomInput.SetTextWithoutNotify(selectedTarget.gameObject.name);
-
-        Debug.Log("Navigating to " + selectedTarget.gameObject.name);
+        if (dropdownIndex > 0 && dropdownIndex <= roomChoices.Count)
+            ChooseRoom(roomChoices[dropdownIndex - 1]);
     }
 
     private void SelectFromInput(string typedText)
     {
-        string requestedRoom = NormalizeRoomName(typedText);
+        if (updatingRoomSelection) return;
+        string requestedRoom = RoomSearch.Normalize(typedText);
 
         if (string.IsNullOrWhiteSpace(requestedRoom))
             return;
 
-        NavigationTarget match = navigationTargets.FirstOrDefault(target =>
-            string.Equals(
-                NormalizeRoomName(target.gameObject.name),
-                requestedRoom,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
+        var matches = RoomSearch.FindMatches(roomChoices, typedText, room => room.Name, room => room.Label);
 
-        if (match == null)
+        if (matches.Count != 1)
         {
-            Debug.LogWarning("Room not found: " + typedText);
+            roomPopup.ShowMessage(matches.Count == 0 ? "Room not found" : "Choose a floor",
+                matches.Count == 0 ? "We couldn't find that room. Check the number or choose it from the room list." :
+                "This room name is on more than one floor. Choose the room and floor from the room list.");
             return;
         }
-
-        selectedTarget = match;
-
-        // Keep the dropdown and input field showing the same destination.
-        int dropdownIndex = navigationTargets.IndexOf(match) + 1;
-        roomDropdown.SetValueWithoutNotify(dropdownIndex);
-        roomDropdown.RefreshShownValue();
-        roomInput.SetTextWithoutNotify(match.gameObject.name);
-
-        Debug.Log("Navigating to " + match.gameObject.name);
+        ChooseRoom(matches[0]);
     }
 
-    private static string NormalizeRoomName(string value)
+    private void ChooseRoom(RoomChoice room)
     {
-        value = value.Trim();
-
-        if (value.StartsWith("Room ", StringComparison.OrdinalIgnoreCase))
-            value = value.Substring(5).Trim();
-
-        return value;
+        if (updatingRoomSelection) return;
+        updatingRoomSelection = true;
+        selectedRoom = room;
+        navigationRequested = false;
+        CancelPendingAnchor();
+        scanGuide?.ResetScan();
+        minimap?.EndRoomPreview();
+        BindSelectedDestination();
+        SyncRoomControls();
+        roomInput.DeactivateInputField();
+        roomPopup.ShowRoom(room);
+        updatingRoomSelection = false;
     }
+
+    private void SyncRoomControls()
+    {
+        roomDropdown.SetValueWithoutNotify(selectedRoom == null ? 0 : roomChoices.IndexOf(selectedRoom) + 1);
+        roomDropdown.RefreshShownValue();
+        roomInput.SetTextWithoutNotify(selectedRoom?.Name ?? "");
+    }
+
+    private void BindSelectedDestination()
+    {
+        selectedTarget = null;
+        line.positionCount = 0;
+        if (!navigationRequested || selectedRoom == null || navigationBase == null ||
+            activeFloorPrefab != selectedRoom.FloorPrefab)
+            return;
+        Transform target = string.IsNullOrEmpty(selectedRoom.TargetPath) ? navigationBase.transform :
+            navigationBase.transform.Find(selectedRoom.TargetPath);
+        if (target != null) selectedTarget = target.GetComponent<NavigationTarget>();
+    }
+
+    public void PreviewSelectedRoom()
+    {
+        if (selectedRoom == null) return;
+        navigationRequested = false;
+        BindSelectedDestination();
+        roomPopup.Hide();
+        minimap.PreviewRoom(selectedRoom);
+    }
+
+    public void BeginArNavigation()
+    {
+        if (selectedRoom == null) return;
+        navigationRequested = true;
+        CancelPendingAnchor();
+        scanGuide?.ResetScan();
+        roomPopup.Hide();
+        minimap.EndRoomPreview();
+        BindSelectedDestination();
+    }
+
+    public void CancelRoomChoice()
+    {
+        selectedRoom = null;
+        navigationRequested = false;
+        roomPopup.Hide();
+        minimap.EndRoomPreview();
+        BindSelectedDestination();
+        SyncRoomControls();
+    }
+
 }

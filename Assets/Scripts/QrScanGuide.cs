@@ -53,23 +53,30 @@ public sealed class QrScanGuide : MonoBehaviour
     {
         bool placed = navigation.ActiveEnvironment != null;
         bool typing = keyboardLayout != null && keyboardLayout.IsKeyboardLayoutActive;
-        bool showFrame = (!placed || navigation.IsPreparingScan || navigation.IsPlacingFloor) && !typing;
+        bool showFrame = !navigation.IsScanningPaused &&
+            (!placed || navigation.NeedsFloorScan || navigation.IsPreparingScan || navigation.IsPlacingFloor) && !typing;
         if (showFrame)
             showFrame = FitFrameBetweenControls();
         if (frame.gameObject.activeSelf != showFrame)
             frame.gameObject.SetActive(showFrame);
 
         string message;
-        if (navigation.IsPlacingFloor)
+        if (navigation.IsScanningPaused)
+            message = "Choose a room view or start AR navigation.";
+        else if (navigation.IsPlacingFloor)
             message = placed ? "QR detected. Switching floors..." : "QR detected. Placing floor...";
         else if (navigation.IsPreparingScan)
             message = scanHint ?? "Fit the QR inside the frame.";
+        else if (navigation.NeedsFloorScan)
+            message = $"Scan the {navigation.SelectedRoom.FloorName} QR for {navigation.SelectedRoom.Name}.";
+        else if (navigation.NavigationRequested && navigation.SelectedRoom != null && navigation.Destination != null)
+            message = $"Navigating to {navigation.SelectedRoom.Name} · {navigation.ActiveFloorName}";
         else if (placed)
             message = $"{navigation.ActiveFloorName} ready. Select a room.";
         else if (ARSession.state == ARSessionState.SessionInitializing)
             message = "Move your phone slowly to start AR.";
         else
-            message = "Fit a floor QR inside the frame.";
+            message = "Choose a room, or scan a floor QR.";
 
         if (instruction != null && instruction.text != message)
             instruction.SetText(message);
@@ -144,7 +151,7 @@ public sealed class QrScanGuide : MonoBehaviour
     private bool CheckImage(ARTrackedImage image, out string hint)
     {
         hint = "Fit the whole QR inside the frame.";
-        if (arCamera == null || frame == null ||
+        if (navigation.IsScanningPaused || arCamera == null || frame == null ||
             (keyboardLayout != null && keyboardLayout.IsKeyboardLayoutActive))
             return false;
         if (!FitFrameBetweenControls())
