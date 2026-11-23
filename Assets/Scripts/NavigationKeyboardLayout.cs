@@ -25,6 +25,8 @@ public sealed class NavigationKeyboardLayout : MonoBehaviour
     private bool keyboardLayoutActive;
     private bool inputOnlyLayoutActive;
 
+    public bool IsKeyboardLayoutActive => keyboardLayoutActive;
+
 #if UNITY_ANDROID && !UNITY_EDITOR
     private AndroidJavaObject decorView;
     private AndroidJavaObject visibleFrame;

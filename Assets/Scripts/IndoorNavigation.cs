@@ -45,6 +45,12 @@ public class IndoorNavigation : MonoBehaviour
     private TrackableId? pendingAnchorImageId;
     private int anchorRequestVersion;
 
+    // Read-only state for the minimap; navigation and placement stay owned here.
+    public Transform ActiveEnvironment => navigationBase != null ? navigationBase.transform : null;
+    public GameObject ActiveFloorPrefab => activeFloorPrefab;
+    public string ActiveFloorName => activeFloorPrefab != null ? activeFloorPrefab.name : "Floor map";
+    public Transform Destination => selectedTarget != null ? selectedTarget.transform : null;
+
 #if UNITY_EDITOR
     public const string EditorPreviewSessionKey = "Capstone.FloorPreviewImage";
     private bool editorPreviewActive;

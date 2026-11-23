@@ -1,0 +1,440 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+/// <summary>Renders a separate visual floor, mapping AR positions into its local coordinates.</summary>
+public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDragHandler,
+    IBeginDragHandler, IScrollHandler
+{
+    [Serializable]
+    private class FloorMap
+    {
+        public GameObject environmentPrefab;
+        public GameObject minimapPrefab;
+    }
+
+    [Header("Editable Map Prefabs")]
+    [Tooltip("Visual copies of the floors. Keep their layout coordinates aligned with the AR prefabs.")]
+    [SerializeField] private FloorMap[] floorMaps = Array.Empty<FloorMap>();
+
+    [Header("Scene References")]
+    [SerializeField] private IndoorNavigation navigation;
+    [SerializeField] private Transform player;
+    [SerializeField] private Camera mapCamera;
+    [SerializeField] private LineRenderer navigationLine;
+    [SerializeField] private LineRenderer mapLine;
+    [SerializeField] private NavigationKeyboardLayout keyboardLayout;
+    [SerializeField] private RectTransform panel;
+    [SerializeField] private CanvasGroup panelGroup;
+    [SerializeField] private RawImage mapImage;
+    [SerializeField] private RectTransform userArrow;
+    [SerializeField] private RectTransform destinationPin;
+    [SerializeField] private TMP_Text floorLabel;
+    [SerializeField] private TMP_Text hint;
+    [SerializeField] private GameObject waitingMessage;
+    [SerializeField] private GameObject expandedControls;
+    [SerializeField] private Button closeButton;
+    [SerializeField] private Button zoomInButton;
+    [SerializeField] private Button zoomOutButton;
+    [SerializeField] private Button recenterButton;
+
+    [Header("Map Settings")]
+    [Tooltip("Half of the nearby area shown vertically, in Unity meters.")]
+    [Min(1)] [SerializeField] private float nearbySize = 8;
+    [Min(0)] [SerializeField] private float floorPadding = 2;
+    [Min(0.5f)] [SerializeField] private float minimumZoom = 2;
+    [Tooltip("Rotates only the floor view; labels and buttons stay upright.")]
+    [SerializeField] private float mapRotation = 90;
+    [Range(128, 1024)] [SerializeField] private int compactResolution = 512;
+    [Range(256, 2048)] [SerializeField] private int expandedResolution = 1024;
+
+    private Transform environment;
+    private Transform mapRoot;
+    private Bounds floorBounds;
+    private RenderTexture mapTexture;
+    private Vector3[] routePoints = new Vector3[0];
+    private bool expanded;
+    private bool followPlayer;
+    private bool fitWholeFloor;
+    private Vector2 center;
+    private float expandedSize;
+    private float fitSize;
+    private float previousPinchDistance;
+    private float previousAspect;
+    private float heading;
+    private Canvas rootCanvas;
+
+    private RectTransform Viewport => mapImage.rectTransform;
+    private Camera UiCamera => rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+
+    private void Awake()
+    {
+        rootCanvas = panel.GetComponentInParent<Canvas>().rootCanvas;
+        closeButton.onClick.AddListener(CloseMap);
+        zoomInButton.onClick.AddListener(ZoomIn);
+        zoomOutButton.onClick.AddListener(ZoomOut);
+        recenterButton.onClick.AddListener(Recenter);
+        // The camera has no AR components or audio listener. It renders only into this map.
+        mapCamera.enabled = false;
+        mapLine.positionCount = 0;
+        SetExpanded(false);
+    }
+
+    private void LateUpdate()
+    {
+        bool typing = keyboardLayout != null && keyboardLayout.IsKeyboardLayoutActive;
+        if (typing && expanded)
+            SetExpanded(false);
+        panelGroup.alpha = typing ? 0 : 1;
+        panelGroup.interactable = panelGroup.blocksRaycasts = !typing;
+
+        Transform active = navigation.ActiveEnvironment;
+        if (environment != active)
+            LoadVisualFloor(active);
+        bool available = active != null && active.gameObject.activeInHierarchy && mapRoot != null;
+        waitingMessage.SetActive(!available);
+        mapImage.enabled = available;
+        expandedControls.SetActive(available && expanded);
+        floorLabel.SetText(available ? navigation.ActiveFloorName : "Floor map");
+        if (!available || typing)
+        {
+            mapCamera.enabled = false;
+            userArrow.gameObject.SetActive(false);
+            destinationPin.gameObject.SetActive(false);
+            mapLine.positionCount = 0;
+            return;
+        }
+
+        if (expanded)
+            LayoutExpandedPanel();
+        float aspect = Viewport.rect.width / Mathf.Max(1, Viewport.rect.height);
+        EnsureTexture(aspect);
+        mapCamera.aspect = aspect;
+        Quaternion cameraRotation = mapRoot.rotation * Quaternion.Euler(0, mapRotation, 0) *
+            Quaternion.Euler(90, 0, 0);
+        Vector3 right = cameraRotation * Vector3.right;
+        Vector3 up = cameraRotation * Vector3.up;
+        Vector3 extentX = mapRoot.TransformVector(Vector3.right * floorBounds.extents.x);
+        Vector3 extentZ = mapRoot.TransformVector(Vector3.forward * floorBounds.extents.z);
+        float halfWidth = Mathf.Abs(Vector3.Dot(extentX, right)) + Mathf.Abs(Vector3.Dot(extentZ, right));
+        float halfHeight = Mathf.Abs(Vector3.Dot(extentX, up)) + Mathf.Abs(Vector3.Dot(extentZ, up));
+        fitSize = Mathf.Max(minimumZoom, Mathf.Max(halfHeight, halfWidth / aspect) + floorPadding);
+        if (fitWholeFloor && (!Mathf.Approximately(previousAspect, aspect) || expandedSize <= 0))
+            expandedSize = fitSize;
+        previousAspect = aspect;
+        HandlePinch();
+
+        Vector3 localPlayer = environment.InverseTransformPoint(player.position);
+        if (!expanded || followPlayer)
+            center = new Vector2(localPlayer.x, localPlayer.z);
+        float size = expanded ? expandedSize : nearbySize;
+        mapCamera.orthographicSize = size;
+        mapCamera.transform.SetPositionAndRotation(
+            mapRoot.TransformPoint(new Vector3(center.x, floorBounds.max.y + 20, center.y)), cameraRotation);
+        mapCamera.farClipPlane = Mathf.Max(100, (floorBounds.size.y + 30) * Mathf.Abs(mapRoot.lossyScale.y));
+        mapCamera.enabled = true;
+
+        UpdateRoute();
+        PlaceMarker(userArrow, player.position);
+        Transform destination = navigation.Destination;
+        if (destination != null)
+            PlaceMarker(destinationPin, destination.position);
+        else
+            destinationPin.gameObject.SetActive(false);
+
+        Vector3 direction = environment.InverseTransformDirection(player.forward);
+        direction = mapRoot.TransformDirection(direction);
+        if (direction.x * direction.x + direction.z * direction.z > 0.01f)
+            heading = Mathf.Atan2(Vector3.Dot(direction, right), Vector3.Dot(direction, up)) * Mathf.Rad2Deg;
+        userArrow.localRotation = Quaternion.Euler(0, 0, -heading);
+    }
+
+    private void LoadVisualFloor(Transform active)
+    {
+        ClearVisualFloor();
+        environment = active;
+        if (active == null)
+            return;
+        foreach (FloorMap mapping in floorMaps)
+        {
+            if (mapping == null || mapping.environmentPrefab != navigation.ActiveFloorPrefab ||
+                mapping.minimapPrefab == null)
+                continue;
+            // Separate rendering stage, with no physics, targets or NavMesh on the visual prefab.
+            mapRoot = Instantiate(mapping.minimapPrefab, new Vector3(0, -1000, 0), Quaternion.identity).transform;
+            mapRoot.name = mapping.minimapPrefab.name + " (Map View)";
+            SetMapLayer(mapRoot);
+            floorBounds = MeasureFloor(mapRoot);
+            center = new Vector2(floorBounds.center.x, floorBounds.center.z);
+            fitWholeFloor = true;
+            followPlayer = false;
+            expandedSize = previousAspect = 0;
+            return;
+        }
+        Debug.LogWarning("No minimap visual prefab is assigned for " + navigation.ActiveFloorName);
+    }
+
+    private void SetMapLayer(Transform root)
+    {
+        // Newly added children in Prefab Mode also remain exclusive to the map camera.
+        root.gameObject.layer = mapLine.gameObject.layer;
+        foreach (Transform child in root)
+            SetMapLayer(child);
+    }
+
+    private Vector3 ToMapPoint(Vector3 worldPoint) =>
+        mapRoot.TransformPoint(environment.InverseTransformPoint(worldPoint));
+
+    private void ClearVisualFloor()
+    {
+        if (mapRoot == null)
+            return;
+        mapRoot.gameObject.SetActive(false);
+        Destroy(mapRoot.gameObject);
+        mapRoot = null;
+    }
+
+    private static Bounds MeasureFloor(Transform root)
+    {
+        var bounds = new Bounds(Vector3.zero, Vector3.zero);
+        bool found = false;
+        foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!renderer.enabled || renderer.GetComponent<TMP_Text>() != null)
+                continue;
+            Bounds mesh = renderer.localBounds;
+            for (int i = 0; i < 8; ++i)
+            {
+                Vector3 corner = mesh.center + Vector3.Scale(mesh.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                Vector3 point = root.InverseTransformPoint(renderer.transform.TransformPoint(corner));
+                if (!found)
+                {
+                    bounds = new Bounds(point, Vector3.zero);
+                    found = true;
+                }
+                else
+                    bounds.Encapsulate(point);
+            }
+        }
+        return found ? bounds : new Bounds(Vector3.zero, new Vector3(10, 3, 10));
+    }
+
+    private void EnsureTexture(float aspect)
+    {
+        int resolution = expanded ? expandedResolution : compactResolution;
+        int width = Mathf.Max(128, Mathf.RoundToInt(resolution * Mathf.Min(1, aspect)));
+        int height = Mathf.Max(128, Mathf.RoundToInt(resolution * Mathf.Min(1, 1 / aspect)));
+        if (mapTexture != null && mapTexture.width == width && mapTexture.height == height)
+            return;
+        ReleaseTexture();
+        mapTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32)
+        {
+            name = "Live Floor Minimap",
+            antiAliasing = 1,
+            useMipMap = false,
+            filterMode = FilterMode.Bilinear
+        };
+        mapTexture.Create();
+        mapCamera.targetTexture = mapTexture;
+        mapImage.texture = mapTexture;
+    }
+
+    private void UpdateRoute()
+    {
+        int count = navigationLine.positionCount;
+        if (count < 2)
+        {
+            mapLine.positionCount = 0;
+            return;
+        }
+        if (routePoints.Length < count)
+            routePoints = new Vector3[count];
+        navigationLine.GetPositions(routePoints);
+        float height = mapRoot.TransformPoint(new Vector3(0, floorBounds.max.y + 0.5f, 0)).y;
+        mapLine.positionCount = count;
+        mapLine.widthMultiplier = Mathf.Max(0.06f,
+            2 * mapCamera.orthographicSize / Mathf.Max(1, Viewport.rect.height) * 7);
+        for (int i = 0; i < count; ++i)
+        {
+            Vector3 point = navigationLine.useWorldSpace ? routePoints[i] :
+                navigationLine.transform.TransformPoint(routePoints[i]);
+            point = ToMapPoint(point);
+            point.y = height;
+            mapLine.SetPosition(i, point);
+        }
+    }
+
+    private void PlaceMarker(RectTransform marker, Vector3 point)
+    {
+        point = ToMapPoint(point);
+        point.y = mapRoot.TransformPoint(new Vector3(0, floorBounds.max.y + 1, 0)).y;
+        Vector3 projected = mapCamera.WorldToViewportPoint(point);
+        bool visible = projected.z > 0 && projected.x >= 0 && projected.x <= 1 &&
+            projected.y >= 0 && projected.y <= 1;
+        marker.gameObject.SetActive(visible);
+        if (visible)
+            marker.anchoredPosition = new Vector2((projected.x - 0.5f) * Viewport.rect.width,
+                (projected.y - 0.5f) * Viewport.rect.height);
+    }
+
+    private void SetExpanded(bool value)
+    {
+        expanded = value;
+        previousPinchDistance = 0;
+        previousAspect = 0;
+        if (value)
+        {
+            LayoutExpandedPanel();
+            Viewport.anchorMin = Vector2.zero;
+            Viewport.anchorMax = Vector2.one;
+            Viewport.offsetMin = new Vector2(18, 118);
+            Viewport.offsetMax = new Vector2(-18, -84);
+            center = new Vector2(floorBounds.center.x, floorBounds.center.z);
+            fitWholeFloor = true;
+            followPlayer = false;
+            expandedSize = 0;
+        }
+        else
+        {
+            panel.anchorMin = panel.anchorMax = Vector2.one;
+            panel.pivot = Vector2.one;
+            panel.sizeDelta = new Vector2(420, 300);
+            panel.anchoredPosition = new Vector2(-48, -248);
+            Viewport.anchorMin = Viewport.anchorMax = new Vector2(0.5f, 1);
+            Viewport.pivot = new Vector2(0.5f, 1);
+            Viewport.sizeDelta = new Vector2(384, 200);
+            Viewport.anchoredPosition = new Vector2(0, -62);
+        }
+        expandedControls.SetActive(value);
+        closeButton.gameObject.SetActive(value);
+        hint.SetText(value ? "Drag map or pinch to zoom" : "Tap to expand");
+    }
+
+    private void LayoutExpandedPanel()
+    {
+        Rect space = ((RectTransform)panel.parent).rect;
+        float width = Mathf.Max(1, space.width - 48);
+        float height = Mathf.Max(1, Mathf.Min(space.height - 48, width * 0.7f));
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
+        panel.pivot = new Vector2(0.5f, 0.5f);
+        panel.sizeDelta = new Vector2(width, height);
+        panel.anchoredPosition = Vector2.zero;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (!expanded && navigation.ActiveEnvironment != null)
+            SetExpanded(true);
+    }
+
+    public void OnBeginDrag(PointerEventData eventData) { }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!expanded || mapRoot == null || previousPinchDistance > 0)
+            return;
+        float pixelHeight = Mathf.Max(1, Viewport.rect.height * rootCanvas.scaleFactor);
+        Vector3 delta = (-mapCamera.transform.right * eventData.delta.x -
+            mapCamera.transform.up * eventData.delta.y) * (2 * expandedSize / pixelHeight);
+        Vector3 local = mapRoot.InverseTransformVector(delta);
+        center += new Vector2(local.x, local.z);
+        followPlayer = fitWholeFloor = false;
+    }
+
+    public void OnScroll(PointerEventData eventData)
+    {
+        if (expanded)
+            Zoom(Mathf.Pow(0.85f, eventData.scrollDelta.y));
+    }
+
+    private void HandlePinch()
+    {
+        Touchscreen screen = Touchscreen.current;
+        if (!expanded || screen == null)
+        {
+            previousPinchDistance = 0;
+            return;
+        }
+        int count = 0;
+        Vector2 first = default, second = default;
+        foreach (var touch in screen.touches)
+        {
+            if (!touch.press.isPressed)
+                continue;
+            Vector2 position = touch.position.ReadValue();
+            if (!RectTransformUtility.RectangleContainsScreenPoint(Viewport, position, UiCamera))
+                continue;
+            if (++count == 1) first = position;
+            else { second = position; break; }
+        }
+        if (count < 2)
+        {
+            previousPinchDistance = 0;
+            return;
+        }
+        float distance = Vector2.Distance(first, second);
+        if (distance > 1 && previousPinchDistance > 1)
+            Zoom(previousPinchDistance / distance);
+        previousPinchDistance = distance;
+    }
+
+    private void Zoom(float factor)
+    {
+        expandedSize = Mathf.Clamp(expandedSize * factor, minimumZoom,
+            Mathf.Max(minimumZoom, fitSize * 2));
+        fitWholeFloor = false;
+    }
+
+    private void ZoomIn() => Zoom(0.8f);
+    private void ZoomOut() => Zoom(1.25f);
+    private void CloseMap() => SetExpanded(false);
+
+    private void Recenter()
+    {
+        followPlayer = true;
+        fitWholeFloor = false;
+        expandedSize = nearbySize;
+    }
+
+    private void OnDisable()
+    {
+        if (mapCamera != null) mapCamera.enabled = false;
+        if (mapLine != null) mapLine.positionCount = 0;
+        if (mapRoot != null) mapRoot.gameObject.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        if (mapRoot != null) mapRoot.gameObject.SetActive(true);
+    }
+
+    private void ReleaseTexture()
+    {
+        if (mapCamera != null)
+        {
+            mapCamera.enabled = false;
+            mapCamera.targetTexture = null;
+        }
+        if (mapImage != null) mapImage.texture = null;
+        if (mapTexture != null)
+        {
+            mapTexture.Release();
+            Destroy(mapTexture);
+            mapTexture = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (closeButton != null) closeButton.onClick.RemoveListener(CloseMap);
+        if (zoomInButton != null) zoomInButton.onClick.RemoveListener(ZoomIn);
+        if (zoomOutButton != null) zoomOutButton.onClick.RemoveListener(ZoomOut);
+        if (recenterButton != null) recenterButton.onClick.RemoveListener(Recenter);
+        ClearVisualFloor();
+        ReleaseTexture();
+    }
+}
