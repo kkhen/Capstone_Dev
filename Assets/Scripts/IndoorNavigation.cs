@@ -350,8 +350,14 @@ public class IndoorNavigation : MonoBehaviour
 
             ARAnchor previousAnchor = floorAnchor;
             Transform anchorTransform = createdAnchor.transform;
-            ShowFloorAtMarkerPose(marker, new Pose(anchorTransform.position, anchorTransform.rotation));
-            navigationBase.transform.SetParent(anchorTransform, true);
+            // Keep the accepted QR alignment through anchor creation, even if the
+            // provider returns a slightly different pose for the new anchor.
+            ShowFloorAtMarkerPose(marker, acceptedPose);
+            navigationBase.transform.SetParent(anchorTransform, worldPositionStays: true);
+            Vector3 markerInFloor = marker.floorPrefab.transform.InverseTransformPoint(marker.origin.position);
+            var levelFloor = navigationBase.GetComponent<LevelAnchoredFloor>();
+            if (levelFloor == null) levelFloor = navigationBase.AddComponent<LevelAnchoredFloor>();
+            levelFloor.Bind(anchorTransform, markerInFloor);
             createdAnchor.gameObject.name = marker.floorPrefab.name + " Anchor";
             floorAnchor = createdAnchor;
             createdAnchor = null; // Ownership transferred to the active floor.
@@ -460,7 +466,11 @@ public class IndoorNavigation : MonoBehaviour
         editorPreviewActive = true;
         CancelPendingAnchor();
         if (navigationBase != null)
+        {
+            var levelFloor = navigationBase.GetComponent<LevelAnchoredFloor>();
+            if (levelFloor != null) levelFloor.enabled = false;
             navigationBase.transform.SetParent(null, true);
+        }
         ReleaseAnchor(m_AnchorManager, floorAnchor);
         floorAnchor = null;
         // Put the marker's floor-level origin underneath the simulated camera.
