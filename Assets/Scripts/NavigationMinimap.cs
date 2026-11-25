@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using Unity.Profiling;
 
 /// <summary>Renders a separate visual floor, mapping AR positions into its local coordinates.</summary>
 public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDragHandler,
@@ -51,8 +52,13 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     [Min(0.5f)] [SerializeField] private float minimumZoom = 2;
     [Tooltip("Rotates only the floor view; labels and buttons stay upright.")]
     [SerializeField] private float mapRotation = 90;
-    [Range(128, 1024)] [SerializeField] private int compactResolution = 512;
-    [Range(256, 2048)] [SerializeField] private int expandedResolution = 1024;
+    [Range(128, 1024)] [SerializeField] private int compactResolution = 256;
+    [Range(256, 2048)] [SerializeField] private int expandedResolution = 512;
+
+    [Header("Map Performance")]
+    [Range(5, 30)] [SerializeField] private float refreshRate = 15;
+    [Tooltip("Turn off for an AR performance comparison. The map holds its last image; AR tracking continues.")]
+    [SerializeField] private bool mapRenderingEnabled = true;
 
     private Transform environment;
     private GameObject displayedFloor;
@@ -71,6 +77,12 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     private float previousAspect;
     private float heading;
     private Canvas rootCanvas;
+    private readonly RefreshCadence mapCadence = new RefreshCadence();
+    private static readonly ProfilerMarker MapMarker = new ProfilerMarker("Capstone.Minimap.Refresh");
+    private int lastUiState = -1;
+    private GameObject lastUiFloor;
+    private Vector2 lastViewportSize;
+    private Vector2 lastExpandedSpace;
 
     private RectTransform Viewport => mapViewport;
     private Camera UiCamera => rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
@@ -92,12 +104,12 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void LateUpdate()
     {
+        // Rendering happens after LateUpdate. Enable only this map camera on scheduled frames.
+        // The main AR camera and ARSession frame rate are left alone.
+        if (mapCamera.enabled) mapCamera.enabled = false;
         bool typing = keyboardLayout != null && keyboardLayout.IsKeyboardLayoutActive;
         if (typing && expanded)
             SetExpanded(false);
-        panelGroup.alpha = typing ? 0 : 1;
-        panelGroup.interactable = panelGroup.blocksRaycasts = !typing;
-
         Transform active = navigation.ActiveEnvironment;
         GameObject desiredFloor = previewRoom != null ? previewRoom.FloorPrefab : navigation.ActiveFloorPrefab;
         if (displayedFloor != desiredFloor)
@@ -105,25 +117,35 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         environment = active != null && navigation.ActiveFloorPrefab == desiredFloor ? active : null;
         bool located = environment != null && environment.gameObject.activeInHierarchy;
         bool available = desiredFloor != null && mapRoot != null;
-        waitingMessage.SetActive(!available);
-        mapImage.enabled = available;
-        expandedControls.SetActive(available && expanded);
-        floorLabel.SetText(available ? desiredFloor.name + (IsPreviewingRoom ? " · Map preview" : "") : "Floor map");
-        startNavigationButton.gameObject.SetActive(available && expanded && IsPreviewingRoom);
-        recenterLabel.SetText(IsPreviewingRoom ? "Fit floor" : "Center me");
-        ((RectTransform)expandedControls.transform).anchoredPosition = new Vector2(IsPreviewingRoom ? -122 : 0, 80);
+        UpdateChrome(available, typing, desiredFloor);
         if (!available || typing)
         {
-            mapCamera.enabled = false;
-            userArrow.gameObject.SetActive(false);
-            destinationPin.gameObject.SetActive(false);
-            mapLine.positionCount = 0;
+            SetActive(userArrow.gameObject, false);
+            SetActive(destinationPin.gameObject, false);
+            if (mapLine.positionCount != 0) mapLine.positionCount = 0;
+            mapCadence.Reset();
+            return;
+        }
+        if (!mapRenderingEnabled)
+        {
+            mapCadence.Reset();
             return;
         }
 
         if (expanded)
             LayoutExpandedPanel();
-        float aspect = Viewport.rect.width / Mathf.Max(1, Viewport.rect.height);
+        // Process input every frame, while geometry and rendering refresh at the capped rate.
+        HandlePinch();
+        Vector2 viewportSize = Viewport.rect.size;
+        if (viewportSize != lastViewportSize)
+        {
+            lastViewportSize = viewportSize;
+            mapCadence.Reset();
+        }
+        if (!mapCadence.ShouldRun(Time.unscaledTimeAsDouble, 1d / Mathf.Max(1, refreshRate)))
+            return;
+        using var refreshSample = MapMarker.Auto();
+        float aspect = viewportSize.x / Mathf.Max(1, viewportSize.y);
         EnsureTexture(aspect);
         mapCamera.aspect = aspect;
         Quaternion cameraRotation = mapRoot.rotation * Quaternion.Euler(0, mapRotation, 0) *
@@ -138,7 +160,6 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         if (fitWholeFloor && (!Mathf.Approximately(previousAspect, aspect) || expandedSize <= 0))
             expandedSize = fitSize;
         previousAspect = aspect;
-        HandlePinch();
 
         if (located && ((!expanded && !IsPreviewingRoom) || followPlayer))
         {
@@ -155,14 +176,14 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         if (located && !IsPreviewingRoom) UpdateRoute();
         else mapLine.positionCount = 0;
         if (located) PlaceMarker(userArrow, player.position);
-        else userArrow.gameObject.SetActive(false);
+        else SetActive(userArrow.gameObject, false);
         Transform destination = navigation.Destination;
         if (previewRoom != null)
             PlaceMapMarker(destinationPin, mapRoot.TransformPoint(previewRoom.LocalPosition));
         else if (destination != null && located)
             PlaceMarker(destinationPin, destination.position);
         else
-            destinationPin.gameObject.SetActive(false);
+            SetActive(destinationPin.gameObject, false);
 
         if (located)
         {
@@ -175,6 +196,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void LoadVisualFloor(GameObject floorPrefab)
     {
+        mapCadence.Reset();
         ClearVisualFloor();
         displayedFloor = floorPrefab;
         if (floorPrefab == null)
@@ -300,7 +322,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         Vector3 projected = mapCamera.WorldToViewportPoint(point);
         bool visible = projected.z > 0 && projected.x >= 0 && projected.x <= 1 &&
             projected.y >= 0 && projected.y <= 1;
-        marker.gameObject.SetActive(visible);
+        SetActive(marker.gameObject, visible);
         if (visible)
             marker.anchoredPosition = new Vector2((projected.x - 0.5f) * Viewport.rect.width,
                 (projected.y - 0.5f) * Viewport.rect.height);
@@ -308,6 +330,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void SetExpanded(bool value)
     {
+        mapCadence.Reset();
         expanded = value;
         previousPinchDistance = 0;
         previousAspect = 0;
@@ -334,17 +357,21 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
             Viewport.sizeDelta = new Vector2(372, 188);
             Viewport.anchoredPosition = new Vector2(0, -64);
         }
-        expandedControls.SetActive(value);
-        closeButton.gameObject.SetActive(value);
-        startNavigationButton.gameObject.SetActive(value && IsPreviewingRoom);
+        SetActive(expandedControls, value);
+        SetActive(closeButton.gameObject, value);
+        SetActive(startNavigationButton.gameObject, value && IsPreviewingRoom);
         floorLabel.rectTransform.anchoredPosition = new Vector2(value ? -28 : 0, -32);
         floorLabel.rectTransform.sizeDelta = new Vector2(value ? -152 : -48, 44);
-        hint.SetText(value ? "Drag map or pinch to zoom" : "Tap to expand");
+        SetText(hint, value ? "Drag map or pinch to zoom" : "Tap to expand");
     }
 
     private void LayoutExpandedPanel()
     {
         Rect space = ((RectTransform)panel.parent).rect;
+        Vector2 middle = new Vector2(0.5f, 0.5f);
+        if (lastExpandedSpace == space.size && panel.anchorMin == middle && panel.anchorMax == middle && panel.pivot == middle)
+            return;
+        lastExpandedSpace = space.size;
         float width = Mathf.Max(1, space.width - 96);
         float height = Mathf.Max(1, Mathf.Min(space.height - 96, width * 0.7f));
         panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
@@ -453,6 +480,8 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void OnDisable()
     {
+        mapCadence.Reset();
+        lastUiState = -1;
         if (mapCamera != null) mapCamera.enabled = false;
         if (mapLine != null) mapLine.positionCount = 0;
         if (mapRoot != null) mapRoot.gameObject.SetActive(false);
@@ -460,6 +489,8 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void OnEnable()
     {
+        mapCadence.Reset();
+        lastUiState = -1;
         if (mapRoot != null) mapRoot.gameObject.SetActive(true);
     }
 
@@ -488,5 +519,36 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         if (startNavigationButton != null) startNavigationButton.onClick.RemoveListener(navigation.BeginArNavigation);
         ClearVisualFloor();
         ReleaseTexture();
+    }
+
+    private void UpdateChrome(bool available, bool typing, GameObject floor)
+    {
+        int state = (available ? 1 : 0) | (typing ? 2 : 0) | (expanded ? 4 : 0) | (IsPreviewingRoom ? 8 : 0);
+        if (lastUiState == state && lastUiFloor == floor) return;
+        lastUiState = state;
+        lastUiFloor = floor;
+        float alpha = typing ? 0 : 1;
+        if (panelGroup.alpha != alpha) panelGroup.alpha = alpha;
+        if (panelGroup.interactable == typing) panelGroup.interactable = !typing;
+        if (panelGroup.blocksRaycasts == typing) panelGroup.blocksRaycasts = !typing;
+        SetActive(waitingMessage, !available);
+        if (mapImage.enabled != available) mapImage.enabled = available;
+        SetActive(expandedControls, available && expanded);
+        SetText(floorLabel, available ? floor.name + (IsPreviewingRoom ? " · Map preview" : "") : "Floor map");
+        SetActive(startNavigationButton.gameObject, available && expanded && IsPreviewingRoom);
+        SetText(recenterLabel, IsPreviewingRoom ? "Fit floor" : "Center me");
+        var controls = (RectTransform)expandedControls.transform;
+        Vector2 position = new Vector2(IsPreviewingRoom ? -122 : 0, 80);
+        if (controls.anchoredPosition != position) controls.anchoredPosition = position;
+    }
+
+    private static void SetText(TMP_Text label, string value)
+    {
+        if (label.text != value) label.SetText(value);
+    }
+
+    private static void SetActive(GameObject target, bool value)
+    {
+        if (target.activeSelf != value) target.SetActive(value);
     }
 }

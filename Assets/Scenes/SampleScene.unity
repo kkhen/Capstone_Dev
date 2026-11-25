@@ -2025,6 +2025,8 @@ MonoBehaviour:
   scanGuide: {fileID: 3300000002}
   minimap: {fileID: 3200000105}
   roomPopup: {fileID: 3400000011}
+  pathRefreshInterval: 0.2
+  pathMovementThreshold: 0.1
 --- !u!1 &1661833011
 GameObject:
   m_ObjectHideFlags: 0
@@ -6661,8 +6663,10 @@ MonoBehaviour:
   nearbySize: 8
   floorPadding: 2
   minimumZoom: 2
-  compactResolution: 512
-  expandedResolution: 1024
+  compactResolution: 256
+  expandedResolution: 512
+  refreshRate: 15
+  mapRenderingEnabled: 1
   floorMaps:
   - environmentPrefab: {fileID: 5732510135359993191, guid: fd5101a91f7961544b476e14722df4bf, type: 3}
     minimapPrefab: {fileID: 5732510135359993191, guid: 3997c8feaa46489685bbfafc9f87ed35, type: 3}

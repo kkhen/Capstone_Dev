@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
+using Unity.Profiling;
 
 public class IndoorNavigation : MonoBehaviour
 {
@@ -39,6 +40,10 @@ public class IndoorNavigation : MonoBehaviour
     [SerializeField] private NavigationMinimap minimap;
     [SerializeField] private RoomSelectionPopup roomPopup;
 
+    [Header("Navigation Performance")]
+    [Min(0.05f)] [SerializeField] private float pathRefreshInterval = 0.2f;
+    [Min(0.01f)] [SerializeField] private float pathMovementThreshold = 0.1f;
+
     private readonly List<RoomChoice> roomChoices = new List<RoomChoice>();
     private RoomChoice selectedRoom;
     private bool navigationRequested;
@@ -47,6 +52,15 @@ public class IndoorNavigation : MonoBehaviour
 
     private NavMeshSurface navMeshSurface;
     private NavMeshPath navMeshPath;
+    private readonly RefreshCadence pathCadence = new RefreshCadence();
+    private static readonly ProfilerMarker PathMarker = new ProfilerMarker("Capstone.Navigation.Path");
+    private Vector3[] pathCorners = new Vector3[64];
+    private bool pathDirty = true;
+    private bool completePath;
+    private Vector3 lastPathStart;
+    private Vector3 lastPathTarget;
+    private Vector3 lastPathFloorPosition;
+    private Quaternion lastPathFloorRotation;
     private GameObject navigationBase;
     private GameObject activeFloorPrefab;
     private TrackableId? activeImageId;
@@ -105,26 +119,47 @@ public class IndoorNavigation : MonoBehaviour
             selectedTarget == null ||
             navMeshSurface == null)
         {
-            line.positionCount = 0;
+            if (line.positionCount != 0) line.positionCount = 0;
+            pathDirty = true;
+            completePath = false;
+            pathCadence.Reset();
             return;
         }
 
-        bool pathFound = NavMesh.CalculatePath(
-            player.position,
-            selectedTarget.transform.position,
-            NavMesh.AllAreas,
-            navMeshPath
-        );
+        if (!pathCadence.ShouldRun(Time.unscaledTimeAsDouble, pathRefreshInterval, pathDirty))
+            return;
+        Vector3 start = player.position;
+        Vector3 target = selectedTarget.transform.position;
+        Transform floor = navigationBase.transform;
+        bool moved = (start - lastPathStart).sqrMagnitude >= pathMovementThreshold * pathMovementThreshold ||
+            target != lastPathTarget || floor.position != lastPathFloorPosition || floor.rotation != lastPathFloorRotation;
+        if (!pathDirty && completePath && !moved)
+            return;
 
-        if (pathFound && navMeshPath.status == NavMeshPathStatus.PathComplete)
+        using (PathMarker.Auto())
         {
-            line.positionCount = navMeshPath.corners.Length;
-            line.SetPositions(navMeshPath.corners);
+            bool found = NavMesh.CalculatePath(start, target, NavMesh.AllAreas, navMeshPath);
+            completePath = found && navMeshPath.status == NavMeshPathStatus.PathComplete;
+            if (completePath)
+            {
+                // Grow only when needed; avoid allocating navMeshPath.corners arrays every frame.
+                int count = navMeshPath.GetCornersNonAlloc(pathCorners);
+                while (count == pathCorners.Length)
+                {
+                    Array.Resize(ref pathCorners, pathCorners.Length * 2);
+                    count = navMeshPath.GetCornersNonAlloc(pathCorners);
+                }
+                line.positionCount = count;
+                for (int i = 0; i < count; ++i) line.SetPosition(i, pathCorners[i]);
+            }
+            else if (line.positionCount != 0)
+                line.positionCount = 0;
         }
-        else
-        {
-            line.positionCount = 0;
-        }
+        pathDirty = false;
+        lastPathStart = start;
+        lastPathTarget = target;
+        lastPathFloorPosition = floor.position;
+        lastPathFloorRotation = floor.rotation;
     }
 
     private void OnEnable()
@@ -134,6 +169,8 @@ public class IndoorNavigation : MonoBehaviour
 
     private void OnDisable()
     {
+        pathDirty = true;
+        pathCadence.Reset();
         m_TrackedImageManager.trackablesChanged.RemoveListener(OnChanged);
         previouslyTrackedImages.Clear();
         scanCandidate = null;
@@ -545,6 +582,9 @@ public class IndoorNavigation : MonoBehaviour
 
     private void BindSelectedDestination()
     {
+        pathDirty = true;
+        completePath = false;
+        pathCadence.Reset();
         selectedTarget = null;
         line.positionCount = 0;
         if (!navigationRequested || selectedRoom == null || navigationBase == null ||
