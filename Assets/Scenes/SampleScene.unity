@@ -2022,6 +2022,9 @@ MonoBehaviour:
   - imageName: QR_3
     floorPrefab: {fileID: 7042513926318136364, guid: fd10dd38777b9474c84af2b09ed38ba8, type: 3}
     origin: {fileID: 3664824579192761271, guid: fd10dd38777b9474c84af2b09ed38ba8, type: 3}
+  - imageName: QR_4
+    floorPrefab: {fileID: 7042513926318136364, guid: 23991cf5511e479a943e11c5070786ed, type: 3}
+    origin: {fileID: 3664824579192761271, guid: 23991cf5511e479a943e11c5070786ed, type: 3}
   scanGuide: {fileID: 3300000002}
   minimap: {fileID: 3200000105}
   roomPopup: {fileID: 3400000011}
@@ -6672,6 +6675,8 @@ MonoBehaviour:
     minimapPrefab: {fileID: 5732510135359993191, guid: 3997c8feaa46489685bbfafc9f87ed35, type: 3}
   - environmentPrefab: {fileID: 7042513926318136364, guid: fd10dd38777b9474c84af2b09ed38ba8, type: 3}
     minimapPrefab: {fileID: 7042513926318136364, guid: 77a940f7d17842db931cb24b9a7175d4, type: 3}
+  - environmentPrefab: {fileID: 7042513926318136364, guid: 23991cf5511e479a943e11c5070786ed, type: 3}
+    minimapPrefab: {fileID: 7042513926318136364, guid: 7854483eb12f4232812c1ad1fedfbc35, type: 3}
   mapRotation: 90
   recenterLabel: {fileID: 3200000177}
   startNavigationButton: {fileID: 3400000004}
