@@ -54,7 +54,8 @@ public sealed class QrScanGuide : MonoBehaviour
         bool placed = navigation.ActiveEnvironment != null;
         bool typing = keyboardLayout != null && keyboardLayout.IsKeyboardLayoutActive;
         bool showFrame = !navigation.IsScanningPaused &&
-            (!placed || navigation.NeedsFloorScan || navigation.IsPreparingScan || navigation.IsPlacingFloor) && !typing;
+            (!placed || navigation.NeedsFloorScan || navigation.IsPreparingScan || navigation.IsPlacingFloor ||
+             navigation.IsScanningDifferentFloor || navigation.NeedsDestinationForScan) && !typing;
         if (showFrame)
             showFrame = FitFrameBetweenControls();
         if (frame.gameObject.activeSelf != showFrame)
@@ -64,13 +65,25 @@ public sealed class QrScanGuide : MonoBehaviour
         if (navigation.IsScanningPaused)
             message = "Choose a room view or start AR navigation.";
         else if (navigation.IsPlacingFloor)
-            message = placed ? "QR detected. Switching floors..." : "QR detected. Placing floor...";
-        else if (navigation.IsPreparingScan)
-            message = scanHint ?? "Fit the QR inside the frame.";
+            message = navigation.PlacingSharedPattern
+                ? $"QR accepted. Placing {navigation.PlacingFloorName} for your selected room..."
+                : $"{navigation.PlacingImageName} accepted. Placing {navigation.PlacingFloorName}...";
+        else if (navigation.NeedsDestinationForScan)
+            message = "QR detected. Choose a room first to identify its floor.";
+        else if (navigation.IsWrongFloorScan)
+            message = $"{navigation.DetectedImageName} is for {navigation.DetectedFloorName}. " +
+                $"{navigation.SelectedRoom.Name} is on {navigation.SelectedRoom.FloorName}; scan that floor's QR.";
+        else if (navigation.IsPreparingScan || navigation.IsScanningDifferentFloor)
+            message = (navigation.IsSharedPatternScan
+                ? $"Selected floor: {navigation.DetectedFloorName}. "
+                : $"{navigation.DetectedImageName} detected - {navigation.DetectedFloorName}. ") +
+                (scanHint ?? "Fit the QR inside the frame.");
         else if (navigation.NeedsFloorScan)
             message = $"Scan the {navigation.SelectedRoom.FloorName} QR for {navigation.SelectedRoom.Name}.";
         else if (navigation.NavigationRequested && navigation.SelectedRoom != null && navigation.Destination != null)
-            message = $"Navigating to {navigation.SelectedRoom.Name} · {navigation.ActiveFloorName}";
+            message = navigation.HasRoute
+                ? $"Navigating to {navigation.SelectedRoom.Name} · {navigation.ActiveFloorName}"
+                : $"{navigation.ActiveFloorName} ready. Finding a route to {navigation.SelectedRoom.Name}...";
         else if (placed)
             message = $"{navigation.ActiveFloorName} ready. Select a room.";
         else if (ARSession.state == ARSessionState.SessionInitializing)
@@ -143,6 +156,14 @@ public sealed class QrScanGuide : MonoBehaviour
         scanHint = $"Hold briefly... {Mathf.RoundToInt(hold.Progress * 100)}%";
         if (ready) acceptedPose = meanPose;
         return ready;
+    }
+
+    // Visibility is for selecting a candidate and explaining the header, not accepting a scan.
+    public bool IsImageVisible(ARTrackedImage image)
+    {
+        if (image == null || image.trackingState != TrackingState.Tracking || arCamera == null) return false;
+        Vector3 point = arCamera.WorldToViewportPoint(image.transform.position);
+        return point.z > arCamera.nearClipPlane && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
     }
 
     public bool IsImageInsideFrame(ARTrackedImage image) =>

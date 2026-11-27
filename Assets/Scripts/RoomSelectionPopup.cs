@@ -51,7 +51,7 @@ public sealed class RoomSelectionPopup : MonoBehaviour
 
     private void Close()
     {
-        if (choosingRoom) navigation.CancelRoomChoice();
+        if (choosingRoom) navigation.BeginArNavigation();
         else Hide();
     }
 

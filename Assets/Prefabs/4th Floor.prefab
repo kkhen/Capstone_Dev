@@ -28,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 40611161731192826}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.33, y: 0, z: -65.32}
+  m_LocalPosition: {x: 1.33, y: 0, z: -65.03}
   m_LocalScale: {x: 1.5814635, y: 3, z: 0.40323}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -238,7 +238,7 @@ GameObject:
   - component: {fileID: 6238927587381032684}
   - component: {fileID: 8913249532152820262}
   m_Layer: 0
-  m_Name: Room 305
+  m_Name: Blank 3 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -475,7 +475,7 @@ GameObject:
   - component: {fileID: 7172767275986784090}
   - component: {fileID: 2748329300727595654}
   m_Layer: 0
-  m_Name: Room 303
+  m_Name: Room 404
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -726,8 +726,8 @@ Transform:
   m_GameObject: {fileID: 296559826178424552}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.35, y: 0, z: -56.94}
-  m_LocalScale: {x: 0.4, y: 3, z: 8.37}
+  m_LocalPosition: {x: 0.35, y: 0, z: -51.11}
+  m_LocalScale: {x: 0.4, y: 3, z: 7.197028}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5132409523797352653}
@@ -1272,7 +1272,7 @@ GameObject:
   - component: {fileID: 6056135261335092501}
   - component: {fileID: 494477985497774991}
   m_Layer: 0
-  m_Name: Room 316
+  m_Name: Office of the Dean
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1397,7 +1397,7 @@ GameObject:
   - component: {fileID: 593772955303500369}
   - component: {fileID: 4892304970245108470}
   m_Layer: 0
-  m_Name: Room 412
+  m_Name: Chemistry Lab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1522,7 +1522,7 @@ GameObject:
   - component: {fileID: 6265393530337751653}
   - component: {fileID: 280599972070448149}
   m_Layer: 0
-  m_Name: CBA SR
+  m_Name: Stock 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1647,7 +1647,7 @@ GameObject:
   - component: {fileID: 118794177785499389}
   - component: {fileID: 3311181236512197640}
   m_Layer: 0
-  m_Name: Elevator 3rd
+  m_Name: Elevator 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1772,7 +1772,7 @@ GameObject:
   - component: {fileID: 7983065536861043903}
   - component: {fileID: 70531727758989355}
   m_Layer: 0
-  m_Name: Room 304
+  m_Name: Room 405
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1897,7 +1897,7 @@ GameObject:
   - component: {fileID: 2598198479154225309}
   - component: {fileID: 5470314008786467175}
   m_Layer: 0
-  m_Name: CR 3rd Floor Right Wing
+  m_Name: CR 4th Floor Right Wing
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2134,7 +2134,7 @@ GameObject:
   - component: {fileID: 2223933434948671303}
   - component: {fileID: 7717435653629195083}
   m_Layer: 0
-  m_Name: Room 411
+  m_Name: Room 407
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3169,7 +3169,7 @@ Transform:
   m_GameObject: {fileID: 1784034360512306066}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.35, y: 0, z: -47.1}
+  m_LocalPosition: {x: 0.35, y: 0, z: -61.16}
   m_LocalScale: {x: 0.4, y: 3, z: 8.37}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3504,7 +3504,7 @@ GameObject:
   - component: {fileID: 1329194434552229622}
   - component: {fileID: 6524697897291402522}
   m_Layer: 0
-  m_Name: Blank right
+  m_Name: Room
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3519,7 +3519,7 @@ Transform:
   m_GameObject: {fileID: 1955141126274360114}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.95, y: 0, z: -66.29}
+  m_LocalPosition: {x: -0.95, y: 0, z: -66.05}
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -3741,7 +3741,7 @@ GameObject:
   - component: {fileID: 4699121836355579117}
   - component: {fileID: 8120866398814472350}
   m_Layer: 0
-  m_Name: Room 302
+  m_Name: Room 403
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4104,7 +4104,7 @@ Transform:
   m_GameObject: {fileID: 2270963369700742585}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.52, y: 0, z: -64.26}
+  m_LocalPosition: {x: 0.36, y: 0, z: -44.59}
   m_LocalScale: {x: 0.4, y: 3, z: 2.7710178}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4412,6 +4412,131 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &2821451255084324918
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7765900263149348390}
+  - component: {fileID: 5469651311941557120}
+  - component: {fileID: 6787559267210190023}
+  - component: {fileID: 1066615999721546075}
+  - component: {fileID: 8309497860223738254}
+  m_Layer: 0
+  m_Name: Theater Room
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7765900263149348390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821451255084324918}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.04, y: 0, z: -55.69}
+  m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 5132409523797352653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5469651311941557120
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821451255084324918}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &6787559267210190023
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821451255084324918}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1066615999721546075
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821451255084324918}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8309497860223738254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2821451255084324918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8639bc8d645a2f42913110d0a8939bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NavigationTarget
 --- !u!1 &2834615968244151221
 GameObject:
   m_ObjectHideFlags: 0
@@ -6265,7 +6390,7 @@ GameObject:
   - component: {fileID: 8415771295347944735}
   - component: {fileID: 7919548557716023258}
   m_Layer: 0
-  m_Name: Blank 3 left
+  m_Name: CTE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6726,7 +6851,7 @@ GameObject:
   - component: {fileID: 1194490247476076460}
   - component: {fileID: 8306851629602770014}
   m_Layer: 0
-  m_Name: Blank 4 left
+  m_Name: Room 401
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7089,7 +7214,7 @@ Transform:
   m_GameObject: {fileID: 4396450334413563234}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.73, y: 0, z: -52.700005}
+  m_LocalPosition: {x: -1.73, y: 0, z: -47.29}
   m_LocalScale: {x: 5, y: 3, z: 0.45}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7187,7 +7312,7 @@ GameObject:
   - component: {fileID: 3117384660864745060}
   - component: {fileID: 3754935031831070777}
   m_Layer: 0
-  m_Name: Room 315
+  m_Name: Room 411
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7438,7 +7563,7 @@ Transform:
   m_GameObject: {fileID: 4560915021418448127}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.38, y: 0, z: -50.93}
+  m_LocalPosition: {x: 1.38, y: 0, z: -54.28}
   m_LocalScale: {x: 1.6793873, y: 3, z: 0.40323}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8320,7 +8445,7 @@ GameObject:
   - component: {fileID: 9048538786608797503}
   - component: {fileID: 868376881887218281}
   m_Layer: 0
-  m_Name: Faculty CR 3rd
+  m_Name: Faculty CR 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9789,7 +9914,7 @@ GameObject:
   - component: {fileID: 2526720844885197686}
   - component: {fileID: 3422769887825454277}
   m_Layer: 0
-  m_Name: Room 414
+  m_Name: Room 409
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10026,7 +10151,7 @@ GameObject:
   - component: {fileID: 3013742966615842341}
   - component: {fileID: 233470854719374514}
   m_Layer: 0
-  m_Name: Room 308
+  m_Name: Space
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10041,7 +10166,7 @@ Transform:
   m_GameObject: {fileID: 6138131208345526274}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.95, y: 0, z: -51.91}
+  m_LocalPosition: {x: -0.95, y: 0, z: -46.33}
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -10263,7 +10388,7 @@ GameObject:
   - component: {fileID: 4914233718673922747}
   - component: {fileID: 1743582025422317241}
   m_Layer: 0
-  m_Name: Room 301
+  m_Name: Room 402
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10598,6 +10723,118 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6657209827551412808
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3263611892139259369}
+  - component: {fileID: 4494012088387159790}
+  - component: {fileID: 6376956499025181437}
+  - component: {fileID: 7570244529031202099}
+  m_Layer: 0
+  m_Name: Invisible_wall (28)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3263611892139259369
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6657209827551412808}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.32, y: 0, z: -45.66}
+  m_LocalScale: {x: 1.5402669, y: 3, z: 0.40323}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5132409523797352653}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4494012088387159790
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6657209827551412808}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &6376956499025181437
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6657209827551412808}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8e921e1b578986145950e1c372eb8706, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &7570244529031202099
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6657209827551412808}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &6668397199719966070
 GameObject:
   m_ObjectHideFlags: 0
@@ -10836,7 +11073,7 @@ GameObject:
   - component: {fileID: 7068681356904526773}
   - component: {fileID: 5630924292539795661}
   m_Layer: 0
-  m_Name: Blank 2 left
+  m_Name: Blank 4 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -11409,7 +11646,7 @@ GameObject:
   - component: {fileID: 7811602517613219299}
   - component: {fileID: 8780959766704159206}
   m_Layer: 0
-  m_Name: Blank 1 left
+  m_Name: Room 406
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -11563,6 +11800,7 @@ Transform:
   - {fileID: 5072682488904485059}
   - {fileID: 8112016051725533463}
   - {fileID: 7038186902833959881}
+  - {fileID: 7765900263149348390}
   - {fileID: 5461181688362835870}
   - {fileID: 71374452900863487}
   - {fileID: 4539440159634374961}
@@ -11595,7 +11833,7 @@ Transform:
   - {fileID: 549393907546943089}
   - {fileID: 6080146571618739103}
   - {fileID: 4336919504506060972}
-  - {fileID: 605381278190800630}
+  - {fileID: 3263611892139259369}
   - {fileID: 3489279486268883718}
   - {fileID: 7282073542266947198}
   - {fileID: 7293475475263656199}
@@ -11687,7 +11925,7 @@ GameObject:
   - component: {fileID: 532958957040135846}
   - component: {fileID: 6610149843297537485}
   m_Layer: 0
-  m_Name: COA
+  m_Name: Room 408
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12036,7 +12274,7 @@ GameObject:
   - component: {fileID: 3869410625191749327}
   - component: {fileID: 5266491892250570051}
   m_Layer: 0
-  m_Name: Room 413
+  m_Name: Room 410
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12721,7 +12959,7 @@ GameObject:
   - component: {fileID: 2073877599928676086}
   - component: {fileID: 4975310346520364174}
   m_Layer: 0
-  m_Name: Room 410
+  m_Name: Physics Lab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13182,7 +13420,7 @@ GameObject:
   - component: {fileID: 4555612670660314026}
   - component: {fileID: 5054500303459807089}
   m_Layer: 0
-  m_Name: Room 307
+  m_Name: Blank 2 4th
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13629,118 +13867,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &8868137533834864028
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 605381278190800630}
-  - component: {fileID: 6663514143759721753}
-  - component: {fileID: 3149501463302416090}
-  - component: {fileID: 8298238099162848964}
-  m_Layer: 0
-  m_Name: Invisible_wall (28)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &605381278190800630
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8868137533834864028}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.4, y: 0, z: -60.67}
-  m_LocalScale: {x: 1.7277874, y: 3, z: 0.40323}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5132409523797352653}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &6663514143759721753
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8868137533834864028}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &3149501463302416090
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8868137533834864028}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 8e921e1b578986145950e1c372eb8706, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &8298238099162848964
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8868137533834864028}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8871729386402258703
 GameObject:
   m_ObjectHideFlags: 0
@@ -14091,7 +14217,7 @@ GameObject:
   - component: {fileID: 2001519375358161290}
   - component: {fileID: 4240985428075159037}
   m_Layer: 0
-  m_Name: Room 409
+  m_Name: Biology Lab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

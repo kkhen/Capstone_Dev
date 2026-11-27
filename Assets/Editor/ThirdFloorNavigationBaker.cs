@@ -7,7 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>Bakes the third and fourth floors independently in isolated prefab scenes.</summary>
+/// <summary>Bakes the third, fourth and fifth floors independently in isolated prefab scenes.</summary>
 public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
 {
     private const string PrefabPath = "Assets/Prefabs/3rd Floor.prefab";
@@ -16,6 +16,9 @@ public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
     private const string FourthPrefabPath = "Assets/Prefabs/4th Floor.prefab";
     private const string FourthDataFolder = "Assets/Prefabs/4thFloorNavigation";
     private const string FourthDataPath = FourthDataFolder + "/NavMesh-4thFloor.asset";
+    private const string FifthPrefabPath = "Assets/Prefabs/5th Floor.prefab";
+    private const string FifthDataFolder = "Assets/Prefabs/5thFloorNavigation";
+    private const string FifthDataPath = FifthDataFolder + "/NavMesh-5thFloor.asset";
 
     public int callbackOrder => 0;
 
@@ -27,6 +30,9 @@ public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
 
     [MenuItem("Tools/Capstone/Play Mode Preview/4th Floor")]
     public static void PreviewFourthFloor() => BeginPreview("QR_4");
+
+    [MenuItem("Tools/Capstone/Play Mode Preview/5th Floor")]
+    public static void PreviewFifthFloor() => BeginPreview("QR_5");
 
     private static void BeginPreview(string imageName)
     {
@@ -62,6 +68,8 @@ public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
             Bake();
         else if (imageName == "QR_4")
             BakeFourthFloor();
+        else if (imageName == "QR_5")
+            BakeFifthFloor();
 
         SessionState.SetString(IndoorNavigation.EditorPreviewSessionKey, imageName);
         EditorApplication.EnterPlaymode();
@@ -106,6 +114,7 @@ public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
         // the last bake. A failed bake must stop the build rather than ship stale data.
         Bake();
         BakeFourthFloor();
+        BakeFifthFloor();
     }
 
     [MenuItem("Tools/Capstone/Bake 3rd Floor Navigation")]
@@ -132,10 +141,25 @@ public sealed class ThirdFloorNavigationBaker : IPreprocessBuildWithReport
         BakeFourthFloor();
     }
 
+    [MenuItem("Tools/Capstone/Bake 5th Floor Navigation")]
+    public static void BakeFifthFloorFromMenu()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Exit Play mode before baking the fifth floor.");
+            return;
+        }
+
+        BakeFifthFloor();
+    }
+
     private static void Bake() => BakeFloor(PrefabPath, DataFolder, DataPath, "3rd Floor");
 
     private static void BakeFourthFloor() =>
         BakeFloor(FourthPrefabPath, FourthDataFolder, FourthDataPath, "4th Floor");
+
+    private static void BakeFifthFloor() =>
+        BakeFloor(FifthPrefabPath, FifthDataFolder, FifthDataPath, "5th Floor");
 
     private static void BakeFloor(string prefabPath, string dataFolder, string dataPath, string floorName)
     {
