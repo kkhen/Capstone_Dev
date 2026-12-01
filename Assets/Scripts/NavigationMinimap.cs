@@ -44,6 +44,8 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     [SerializeField] private Button recenterButton;
     [SerializeField] private TMP_Text recenterLabel;
     [SerializeField] private Button startNavigationButton;
+    [SerializeField] private MinimapLabels annotations;
+    [SerializeField] private GameObject mapLegend;
 
     [Header("Map Settings")]
     [Tooltip("Half of the nearby area shown vertically, in Unity meters.")]
@@ -121,6 +123,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         UpdateChrome(available, typing, desiredFloor);
         if (!available || typing)
         {
+            annotations?.HideAll();
             SetActive(userArrow.gameObject, false);
             SetActive(destinationPin.gameObject, false);
             if (mapLine.positionCount != 0) mapLine.positionCount = 0;
@@ -193,6 +196,9 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
                 heading = Mathf.Atan2(Vector3.Dot(direction, right), Vector3.Dot(direction, up)) * Mathf.Rad2Deg;
             userArrow.localRotation = Quaternion.Euler(0, 0, -heading);
         }
+        RoomChoice highlighted = previewRoom ?? navigation.SelectedRoom;
+        annotations?.Render(mapCamera, highlighted != null && highlighted.FloorPrefab == displayedFloor ? highlighted.TargetPath : null,
+            expanded, userArrow, destinationPin);
     }
 
     private void LoadVisualFloor(GameObject floorPrefab)
@@ -212,6 +218,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
             mapRoot.name = mapping.minimapPrefab.name + " (Map View)";
             SetMapLayer(mapRoot);
             floorBounds = MeasureFloor(mapRoot);
+            annotations?.SetFloor(mapRoot);
             center = new Vector2(floorBounds.center.x, floorBounds.center.z);
             fitWholeFloor = true;
             followPlayer = false;
@@ -234,6 +241,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
 
     private void ClearVisualFloor()
     {
+        annotations?.SetFloor(null);
         if (mapRoot == null)
             return;
         mapRoot.gameObject.SetActive(false);
@@ -340,7 +348,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
             LayoutExpandedPanel();
             Viewport.anchorMin = Vector2.zero;
             Viewport.anchorMax = Vector2.one;
-            Viewport.offsetMin = new Vector2(24, 136);
+            Viewport.offsetMin = new Vector2(24, 182);
             Viewport.offsetMax = new Vector2(-24, -80);
             center = new Vector2(floorBounds.center.x, floorBounds.center.z);
             fitWholeFloor = true;
@@ -361,9 +369,10 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         SetActive(expandedControls, value);
         SetActive(closeButton.gameObject, value);
         SetActive(startNavigationButton.gameObject, value && IsPreviewingRoom);
+        if (mapLegend != null) SetActive(mapLegend, value);
         floorLabel.rectTransform.anchoredPosition = new Vector2(value ? -28 : 0, -32);
         floorLabel.rectTransform.sizeDelta = new Vector2(value ? -152 : -48, 44);
-        SetText(hint, value ? "Drag map or pinch to zoom" : "Tap to expand");
+        SetText(hint, value ? "Drag / zoom for more labels" : "Tap to expand floor plan");
     }
 
     private void LayoutExpandedPanel()
@@ -486,6 +495,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         if (mapCamera != null) mapCamera.enabled = false;
         if (mapLine != null) mapLine.positionCount = 0;
         if (mapRoot != null) mapRoot.gameObject.SetActive(false);
+        annotations?.HideAll();
     }
 
     private void OnEnable()
@@ -537,6 +547,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         SetActive(expandedControls, available && expanded);
         SetText(floorLabel, available ? floor.name + (IsPreviewingRoom ? " · Map preview" : "") : "Floor map");
         SetActive(startNavigationButton.gameObject, available && expanded && IsPreviewingRoom);
+        if (mapLegend != null) SetActive(mapLegend, available && expanded);
         SetText(recenterLabel, IsPreviewingRoom ? "Fit floor" : "Center me");
         var controls = (RectTransform)expandedControls.transform;
         Vector2 position = new Vector2(IsPreviewingRoom ? -122 : 0, 80);
