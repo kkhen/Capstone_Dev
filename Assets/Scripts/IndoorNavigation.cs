@@ -44,6 +44,10 @@ public class IndoorNavigation : MonoBehaviour
     [SerializeField] private NavigationMinimap minimap;
     [SerializeField] private RoomSelectionPopup roomPopup;
 
+    [Header("Privacy and Camera")]
+    [SerializeField] private NavigationCameraAccess cameraAccess;
+    [SerializeField] private NavigationPrivacySafety privacySafety;
+
     [Header("Navigation Performance")]
     [Min(0.05f)] [SerializeField] private float pathRefreshInterval = 0.2f;
     [Min(0.01f)] [SerializeField] private float pathMovementThreshold = 0.1f;
@@ -99,9 +103,20 @@ public class IndoorNavigation : MonoBehaviour
     public bool IsPreparingScan { get; private set; }
     public RoomChoice SelectedRoom => selectedRoom;
     public bool NavigationRequested => navigationRequested;
+    public bool CanUseAr
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (editorPreviewActive) return true;
+#endif
+            return cameraAccess == null || cameraAccess.IsRunning;
+        }
+    }
     public bool NeedsFloorScan => navigationRequested && selectedRoom != null &&
         (navigationBase == null || activeFloorPrefab != selectedRoom.FloorPrefab);
-    public bool IsScanningPaused => (roomPopup != null && roomPopup.IsOpen) ||
+    public bool IsScanningPaused => !CanUseAr || (privacySafety != null && privacySafety.IsOpen) ||
+        (roomPopup != null && roomPopup.IsOpen) ||
         (minimap != null && minimap.IsPreviewingRoom);
 
 #if UNITY_EDITOR
@@ -134,7 +149,7 @@ public class IndoorNavigation : MonoBehaviour
     {
         UpdateScanPlacement();
 
-        if (navigationBase == null ||
+        if (!CanUseAr || navigationBase == null ||
             selectedTarget == null ||
             navMeshSurface == null)
         {
@@ -627,7 +642,9 @@ public class IndoorNavigation : MonoBehaviour
         }
         // Android may deliver another end-edit event while the popup is closing.
         // Re-selecting the same room must not disarm the pending AR navigation.
-        if (selectedRoom == matches[0] && (navigationRequested || roomPopup.IsOpen)) return;
+        if (selectedRoom == matches[0] && (navigationRequested || roomPopup.IsOpen ||
+            (cameraAccess != null && cameraAccess.IsRequestPending) ||
+            (privacySafety != null && privacySafety.IsOpen))) return;
         ChooseRoom(matches[0]);
     }
 
@@ -635,6 +652,7 @@ public class IndoorNavigation : MonoBehaviour
     {
         if (updatingRoomSelection) return;
         updatingRoomSelection = true;
+        cameraAccess?.CancelPendingNavigation();
         selectedRoom = room;
         navigationRequested = false;
         CancelPendingAnchor();
@@ -672,6 +690,7 @@ public class IndoorNavigation : MonoBehaviour
     public void PreviewSelectedRoom()
     {
         if (selectedRoom == null) return;
+        cameraAccess?.CancelPendingNavigation();
         navigationRequested = false;
         BindSelectedDestination();
         roomPopup.Hide();
@@ -679,6 +698,23 @@ public class IndoorNavigation : MonoBehaviour
     }
 
     public void BeginArNavigation()
+    {
+        if (selectedRoom == null) return;
+        RoomChoice requestedRoom = selectedRoom;
+        roomPopup.Hide();
+        if (cameraAccess != null && !CanUseAr)
+        {
+            cameraAccess.RequestAr(() =>
+            {
+                if (this != null && isActiveAndEnabled && selectedRoom == requestedRoom)
+                    BeginApprovedArNavigation();
+            });
+            return;
+        }
+        BeginApprovedArNavigation();
+    }
+
+    private void BeginApprovedArNavigation()
     {
         if (selectedRoom == null) return;
         navigationRequested = true;
@@ -691,6 +727,7 @@ public class IndoorNavigation : MonoBehaviour
 
     public void CancelRoomChoice()
     {
+        cameraAccess?.CancelPendingNavigation();
         CancelPendingAnchor();
         scanGuide?.ResetScan();
         selectedRoom = null;
@@ -699,6 +736,19 @@ public class IndoorNavigation : MonoBehaviour
         minimap.EndRoomPreview();
         BindSelectedDestination();
         SyncRoomControls();
+    }
+
+    public void UseMapOnly()
+    {
+        CancelPendingAnchor();
+        scanGuide?.ResetScan();
+        if (selectedRoom != null) PreviewSelectedRoom();
+        else
+        {
+            navigationRequested = false;
+            roomPopup.Hide();
+            BindSelectedDestination();
+        }
     }
 
 }

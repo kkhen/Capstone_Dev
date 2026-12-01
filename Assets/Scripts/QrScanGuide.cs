@@ -15,6 +15,9 @@ public sealed class QrScanGuide : MonoBehaviour
     [SerializeField] private RectTransform destinationCard;
     [SerializeField] private TMP_Text instruction;
     [SerializeField] private Camera arCamera;
+    [SerializeField] private NavigationCameraAccess cameraAccess;
+    [SerializeField] private NavigationPrivacySafety privacySafety;
+    [SerializeField] private NavigationHazardWarnings hazardWarnings;
 
     [Header("Scan Frame")]
     [Tooltip("Preferred frame width as a fraction of the safe area. The whole QR must fit inside.")]
@@ -62,7 +65,11 @@ public sealed class QrScanGuide : MonoBehaviour
             frame.gameObject.SetActive(showFrame);
 
         string message;
-        if (navigation.IsScanningPaused)
+        if (privacySafety != null && privacySafety.IsOpen)
+            message = "Review Privacy & Safety to choose map preview or AR.";
+        else if (!navigation.CanUseAr)
+            message = cameraAccess != null ? cameraAccess.StatusMessage : "Camera off. Choose a room to preview its map.";
+        else if (navigation.IsScanningPaused)
             message = "Choose a room view or start AR navigation.";
         else if (navigation.IsPlacingFloor)
             message = navigation.PlacingSharedPattern
@@ -73,6 +80,8 @@ public sealed class QrScanGuide : MonoBehaviour
         else if (navigation.IsWrongFloorScan)
             message = $"{navigation.DetectedImageName} is for {navigation.DetectedFloorName}. " +
                 $"{navigation.SelectedRoom.Name} is on {navigation.SelectedRoom.FloorName}; scan that floor's QR.";
+        else if (hazardWarnings != null && hazardWarnings.CurrentMessage != null && !hazardWarnings.IsBannerVisible)
+            message = "Caution: " + hazardWarnings.CurrentMessage;
         else if (navigation.IsPreparingScan || navigation.IsScanningDifferentFloor)
             message = (navigation.IsSharedPatternScan
                 ? $"Selected floor: {navigation.DetectedFloorName}. "

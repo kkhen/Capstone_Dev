@@ -87,6 +87,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
     private RectTransform Viewport => mapViewport;
     private Camera UiCamera => rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
     public bool IsPreviewingRoom => previewRoom != null;
+    public bool IsExpanded => expanded;
 
     private void Awake()
     {
@@ -115,7 +116,7 @@ public sealed class NavigationMinimap : MonoBehaviour, IPointerClickHandler, IDr
         if (displayedFloor != desiredFloor)
             LoadVisualFloor(desiredFloor);
         environment = active != null && navigation.ActiveFloorPrefab == desiredFloor ? active : null;
-        bool located = environment != null && environment.gameObject.activeInHierarchy;
+        bool located = navigation.CanUseAr && environment != null && environment.gameObject.activeInHierarchy;
         bool available = desiredFloor != null && mapRoot != null;
         UpdateChrome(available, typing, desiredFloor);
         if (!available || typing)
