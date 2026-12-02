@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 [CustomEditor(typeof(MinimapFloorPlan))]
@@ -13,6 +14,7 @@ public sealed class MinimapFloorPlanEditor : Editor
     {
         DrawDefaultInspector();
         EditorGUILayout.HelpBox("This is an independent visual copy. Refresh replaces the generated groups using the current floor. " +
+            "Straighten Walls keeps corridor edges and wall thickness consistent while target anchors keep their original coordinates. " +
             "Place additional custom labels outside those groups to keep them when refreshing. Map edits never change the AR environment.", MessageType.Info);
         using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             if (GUILayout.Button("Refresh map from current floor")) RefreshSelected((MinimapFloorPlan)target);
@@ -37,6 +39,7 @@ public sealed class MinimapFloorPlanEditor : Editor
             Undo.RegisterFullObjectHierarchyUndo(plan.gameObject, "Refresh minimap floor plan");
             Rebuild(plan);
             EditorUtility.SetDirty(plan);
+            EditorSceneManager.MarkSceneDirty(plan.gameObject.scene);
         }
     }
 
@@ -49,27 +52,48 @@ public sealed class MinimapFloorPlanEditor : Editor
             MeshRenderer floor = renderers.FirstOrDefault(r => r.gameObject.name == "Floor");
             if (floor == null) throw new InvalidOperationException("The floor prefab needs its Floor mesh to define the map footprint.");
             Bounds footprint = InFloorCoordinates(source.transform, floor);
+            var rawWalls = new List<MinimapWallRect>();
+            foreach (MeshRenderer renderer in renderers)
+            {
+                string name = renderer.gameObject.name;
+                if ((!name.StartsWith("Wall_", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("LongWall", StringComparison.OrdinalIgnoreCase)) ||
+                    !renderer.gameObject.activeInHierarchy) continue;
+                Bounds bounds = InFloorCoordinates(source.transform, renderer);
+                float minX = Mathf.Max(bounds.min.x, footprint.min.x), maxX = Mathf.Min(bounds.max.x, footprint.max.x);
+                float minZ = Mathf.Max(bounds.min.z, footprint.min.z), maxZ = Mathf.Min(bounds.max.z, footprint.max.z);
+                if (maxX - minX <= 0.001f || maxZ - minZ <= 0.001f) continue;
+                rawWalls.Add(new MinimapWallRect(name, (minX + maxX) * 0.5f, (minZ + maxZ) * 0.5f, maxX - minX, maxZ - minZ));
+            }
+            var floorShape = new MinimapWallRect("Floor", footprint.center.x, footprint.center.z, footprint.size.x, footprint.size.z);
+            var hallwayShape = new MinimapWallRect("Hallway Surface", plan.HallwayCenterX, footprint.center.z,
+                Mathf.Min(plan.HallwayWidth, footprint.size.x), footprint.size.z);
+            if (plan.StraightenWalls)
+            {
+                var points = source.GetComponentsInChildren<NavigationTarget>(true).Select(target =>
+                {
+                    Vector3 point = source.transform.InverseTransformPoint(target.transform.position);
+                    return new MinimapRoomPoint(point.x, point.z);
+                }).ToList();
+                MinimapWallResult cleaned = MinimapWallLayout.Align(rawWalls, points, floorShape,
+                    plan.WallThickness, plan.CorridorLeftX, plan.CorridorRightX);
+                floorShape = cleaned.Floor;
+                hallwayShape = cleaned.Hallway;
+                rawWalls = cleaned.Walls;
+                footprint = new Bounds(new Vector3(floorShape.X, 0, floorShape.Z), new Vector3(floorShape.Width, 0, floorShape.Depth));
+            }
             foreach (string name in GeneratedGroups)
             {
                 Transform old = plan.transform.Find(name);
                 if (old != null) DestroyImmediate(old.gameObject);
             }
             Transform layout = Group(plan.transform, "Floor Plan");
-            Box(layout, "Floor", footprint.center.x, footprint.center.z, footprint.size.x, footprint.size.z, 0, 0.05f, plan.FloorMaterial);
-            float hallwayWidth = Mathf.Min(plan.HallwayWidth, footprint.size.x);
-            Box(layout, "Hallway Surface", plan.HallwayCenterX, footprint.center.z, hallwayWidth, footprint.size.z,
+            Box(layout, "Floor", floorShape.X, floorShape.Z, floorShape.Width, floorShape.Depth, 0, 0.05f, plan.FloorMaterial);
+            Box(layout, "Hallway Surface", hallwayShape.X, hallwayShape.Z, hallwayShape.Width, hallwayShape.Depth,
                 0.04f, 0.025f, plan.HallwayMaterial);
             Transform walls = Group(layout, "Walls");
-            foreach (MeshRenderer renderer in renderers)
+            foreach (MinimapWallRect wall in rawWalls)
             {
-                string name = renderer.gameObject.name;
-                if (!name.StartsWith("Wall_", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("LongWall", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!renderer.gameObject.activeInHierarchy) continue;
-                Bounds bounds = InFloorCoordinates(source.transform, renderer);
-                float minX = Mathf.Max(bounds.min.x, footprint.min.x), maxX = Mathf.Min(bounds.max.x, footprint.max.x);
-                float minZ = Mathf.Max(bounds.min.z, footprint.min.z), maxZ = Mathf.Min(bounds.max.z, footprint.max.z);
-                if (maxX - minX <= 0.001f || maxZ - minZ <= 0.001f) continue;
-                Box(walls, name, (minX + maxX) * 0.5f, (minZ + maxZ) * 0.5f, maxX - minX, maxZ - minZ,
+                Box(walls, wall.Name, wall.X, wall.Z, wall.Width, wall.Depth,
                     0.16f, 0.20f, plan.WallMaterial);
             }
             Transform rooms = Group(plan.transform, "Room Labels");
