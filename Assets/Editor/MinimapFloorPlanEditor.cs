@@ -91,9 +91,15 @@ public sealed class MinimapFloorPlanEditor : Editor
             Box(layout, "Hallway Surface", hallwayShape.X, hallwayShape.Z, hallwayShape.Width, hallwayShape.Depth,
                 0.04f, 0.025f, plan.HallwayMaterial);
             Transform walls = Group(layout, "Walls");
+            Transform verticalWalls = Group(walls, "Vertical Walls");
+            Transform horizontalWalls = Group(walls, "Horizontal Walls");
+            Transform perimeterWalls = Group(walls, "Perimeter Walls");
             foreach (MinimapWallRect wall in rawWalls)
             {
-                Box(walls, wall.Name, wall.X, wall.Z, wall.Width, wall.Depth,
+                Transform wallGroup = wall.Name.StartsWith("LongWall", StringComparison.OrdinalIgnoreCase) ? perimeterWalls :
+                    wall.Name.StartsWith("Wall_V", StringComparison.OrdinalIgnoreCase) ? verticalWalls :
+                    wall.Name.StartsWith("Wall_H", StringComparison.OrdinalIgnoreCase) ? horizontalWalls : walls;
+                Box(wallGroup, wall.Name, wall.X, wall.Z, wall.Width, wall.Depth,
                     0.16f, 0.20f, plan.WallMaterial);
             }
             Transform rooms = Group(plan.transform, "Room Labels");
