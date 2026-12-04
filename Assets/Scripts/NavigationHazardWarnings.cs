@@ -40,7 +40,7 @@ public sealed class NavigationHazardWarnings : MonoBehaviour
             showing = null;
             nextCheck = 0;
         }
-        if (!navigation.NavigationRequested || !navigation.HasRoute || !navigation.CanUseAr || notice.IsOpen || navigation.IsScanningPaused)
+        if (hazards.Length == 0 || !navigation.NavigationRequested || !navigation.HasRoute || !navigation.CanUseAr || notice.IsOpen || navigation.IsScanningPaused)
         {
             showing = null;
             return;

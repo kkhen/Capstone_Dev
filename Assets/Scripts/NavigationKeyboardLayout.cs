@@ -63,7 +63,8 @@ public sealed class NavigationKeyboardLayout : MonoBehaviour
 
     private void LateUpdate()
     {
-        float keyboardHeight = GetKeyboardHeightInScreenPixels();
+        // JNI/window measurements are only needed while this field is being edited.
+        float keyboardHeight = roomInput.isFocused ? GetKeyboardHeightInScreenPixels() : 0;
         bool typing = roomInput.isFocused && (keyboardHeight > 0 ||
             (TouchScreenKeyboard.isSupported && TouchScreenKeyboard.visible));
 

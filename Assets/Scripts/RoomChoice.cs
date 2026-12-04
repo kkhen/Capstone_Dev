@@ -6,6 +6,8 @@ public sealed class RoomChoice
 {
     public GameObject FloorPrefab { get; }
     public string Name { get; }
+    public string SearchName { get; }
+    public string SuggestionLabel { get; }
     public string FloorName => FloorPrefab.name;
     public string Label => string.Equals(Name.Trim(), "CR", System.StringComparison.OrdinalIgnoreCase)
         ? Name + " — " + FloorName : Name;
@@ -16,6 +18,8 @@ public sealed class RoomChoice
     {
         FloorPrefab = floorPrefab;
         Name = target.gameObject.name;
+        SearchName = RoomSearch.Normalize(Name);
+        SuggestionLabel = Name + "  —  " + FloorName;
         LocalPosition = floorPrefab.transform.InverseTransformPoint(target.transform.position);
         var path = new Stack<string>();
         for (Transform node = target.transform; node != floorPrefab.transform; node = node.parent)

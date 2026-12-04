@@ -56,6 +56,7 @@ public class IndoorNavigation : MonoBehaviour
     private RoomChoice selectedRoom;
     private bool navigationRequested;
     private bool updatingRoomSelection;
+    private RoomInputSuggestions roomSuggestions;
     private NavigationTarget selectedTarget;
 
     private NavMeshSurface navMeshSurface;
@@ -133,7 +134,11 @@ public class IndoorNavigation : MonoBehaviour
         FillRoomDropdown();
         roomDropdown.onValueChanged.AddListener(SelectFromDropdown);
 
-        roomInput.onEndEdit.AddListener(SelectFromInput);
+        roomSuggestions = roomInput.GetComponent<RoomInputSuggestions>();
+        if (roomSuggestions == null) roomSuggestions = roomInput.gameObject.AddComponent<RoomInputSuggestions>();
+        roomSuggestions.Initialize(roomInput, roomChoices, ChooseRoom);
+        // Submit only on Enter/Done. Losing focus while tapping a suggestion is not a submission.
+        roomInput.onSubmit.AddListener(SelectFromInput);
 
         line.positionCount = 0;
 
@@ -226,7 +231,7 @@ public class IndoorNavigation : MonoBehaviour
         }
         ReleaseAnchor(m_AnchorManager, floorAnchor);
         roomDropdown.onValueChanged.RemoveListener(SelectFromDropdown);
-        roomInput.onEndEdit.RemoveListener(SelectFromInput);
+        roomInput.onSubmit.RemoveListener(SelectFromInput);
     }
 
     private void OnChanged(
@@ -626,6 +631,7 @@ public class IndoorNavigation : MonoBehaviour
     private void SelectFromInput(string typedText)
     {
         if (updatingRoomSelection) return;
+        roomSuggestions?.Hide();
         string requestedRoom = RoomSearch.Normalize(typedText);
 
         if (string.IsNullOrWhiteSpace(requestedRoom))
@@ -652,6 +658,7 @@ public class IndoorNavigation : MonoBehaviour
     {
         if (updatingRoomSelection) return;
         updatingRoomSelection = true;
+        roomSuggestions?.Hide();
         cameraAccess?.CancelPendingNavigation();
         selectedRoom = room;
         navigationRequested = false;
@@ -727,6 +734,7 @@ public class IndoorNavigation : MonoBehaviour
 
     public void CancelRoomChoice()
     {
+        roomSuggestions?.Hide();
         cameraAccess?.CancelPendingNavigation();
         CancelPendingAnchor();
         scanGuide?.ResetScan();
