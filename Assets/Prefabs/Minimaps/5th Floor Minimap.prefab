@@ -2918,7 +2918,7 @@ GameObject:
   - component: {fileID: 8702000000000000391}
   - component: {fileID: 8702000000000000392}
   m_Layer: 8
-  m_Name: Room 314
+  m_Name: CR - 5th Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2951,9 +2951,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ff20a032d74191aed6a22c48c01333, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MinimapAnnotation
-  label: "Room 314"
-  kind: 0
-  targetPath: Targets/Room 314
+  label: "CR - 5th Floor"
+  kind: 2
+  targetPath: Targets/CR - 5th Floor
   showInCompact: 1
   labelOffset: {x: 0, y: 0}
 --- !u!1 &8702000000000000400

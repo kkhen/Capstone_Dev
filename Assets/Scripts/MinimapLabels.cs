@@ -103,8 +103,8 @@ public sealed class MinimapLabels : MonoBehaviour
             string label = anchor.Kind == MinimapAnnotationKind.Hazard ? view.HazardLabel :
                 selected ? view.SourceLabel : view.ShortLabel;
             if (anchor.Kind == MinimapAnnotationKind.Restroom && !selected)
-                label = view.SourceLabel.IndexOf("Faculty", StringComparison.OrdinalIgnoreCase) >= 0 ? "Faculty WC" :
-                    view.SourceLabel.IndexOf("Right Wing", StringComparison.OrdinalIgnoreCase) >= 0 ? "WC Right Wing" : "WC";
+                label = view.SourceLabel.IndexOf("Faculty", StringComparison.OrdinalIgnoreCase) >= 0 ? "Faculty CR" :
+                    view.SourceLabel.IndexOf("Right Wing", StringComparison.OrdinalIgnoreCase) >= 0 ? "CR Right Wing" : "CR";
             if (anchor.Kind == MinimapAnnotationKind.Elevator && !selected) label = "Lift";
             float font = expanded ? (selected ? 30 : anchor.Kind == MinimapAnnotationKind.Hallway ? 22 : 26) : 25;
             float maxWidth = Mathf.Min(selected ? 220 : 160, size.x - 12);
