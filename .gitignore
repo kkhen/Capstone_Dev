@@ -48,3 +48,8 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+
+# Paper, survey, and local build scripts (keep on disk, never publish)
+/output/
+__pycache__/
+*.pyc
