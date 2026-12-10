@@ -1,0 +1,169 @@
+PLMUN INDOOR NAVIGATION CAPSTONE
+Sample revision for Chapters 1–3
+
+READ THIS BEFORE COPYING
+
+Use this alongside your original manuscript. Page numbers count the PDF cover as page 1. The headings below tell you exactly where to paste. Text under “Copy” is manuscript text. Instructions under “Editing note” and “Template” are for the authors. Retain the original text in sections without a replacement. The title, institutional context, beneficiaries, literature review, research objectives, sampling approach and development model remain the starting point.
+
+
+CHAPTER I — INTRODUCTION
+
+Project Context | PDF pp. 3–4
+Editing note — In the paragraph beginning “To address these challenges,” keep the opening sentence and formal study title. Replace the remaining sentences about identifying locations and displaying arrows with the following.
+
+Copy
+The application allows a user to select a room and see its location on a floor map. For augmented reality directions, the user scans a printed floor marker using the smartphone camera. The application uses the position and orientation of the recognized image to place the virtual floor layout in the building and displays a route line toward the selected room. The system was developed using Unity and AR Foundation to assist users with indoor wayfinding at Pamantasan ng Lungsod ng Muntinlupa.
+
+Purpose and Description | PDF pp. 4–5
+Editing note — Keep the goal and intended users. Where the last two sentences on p. 4 describe indoor and outdoor navigation, attribute that work explicitly to the authors of [2]. The sentences summarizing [4] on p. 5 also belong to the cited study. Replace only the description of your own app beginning “The application makes use of images markers” through the sentence comparing it with traditional maps.
+
+Copy
+The application allows users to search for a designated room by typing its name or selecting it from a list. It identifies the floor containing the room and offers a map preview or AR directions. The map preview shows the selected destination without requiring camera access. For AR directions, users go to the indicated floor and scan the installed marker. The application then displays a route line over the camera view. The minimap shows the floor layout, room labels and the selected destination.
+
+Editing note — On p. 5, in the student-benefits paragraph, replace the sentence promising time savings with “The application is intended to help students locate their rooms and reduce time spent asking for directions.” The original beneficiaries on pp. 5–6 still apply.
+
+Objective of the Study | PDF pp. 7–8
+Editing note — Keep the general objective, objectives 1(a–c), 3 and 5. In the general objective, use “designated classrooms, offices, laboratories and other mapped facilities in the main building” for the list of destinations. Use these replacements for specific objectives 2 and 4.
+
+Copy
+2. To develop the marker-based augmented reality mobile application for Android using Unity, C#, AR Foundation, the ARCore XR Plugin and Unity AI Navigation, with Visual Studio as an external development environment.
+
+4. To evaluate the quality of the application using separate actual-user and IT-expert questionnaires based on the ISO/IEC 25010:2023 Product Quality Model, and to assess handheld AR usability through an adapted Handheld Augmented Reality Usability Scale (HARUS) completed by actual users.
+
+Scope and Limitation | PDF pp. 8–9
+Editing note — Keep the opening statement of purpose. Replace the implementation and coverage description starting with “The application offers navigation services.” Retain the first-semester time frame as a planned period unless your field records confirm the actual dates.
+
+Copy
+The application covers designated rooms and facilities on the second, third, fourth and fifth floors of the main building at Pamantasan ng Lungsod ng Muntinlupa. Each floor has its own room targets, walkable areas and map. A user can select a room and preview its location before scanning a marker. On a compatible Android smartphone, the user may enable the camera and scan the installed marker on the destination floor to obtain AR directions. Once the floor has been placed, the user can select another destination on that floor during the same active session.
+
+AR guidance covers one floor at a time. Users reach the destination floor independently before starting guidance there. Placement depends on a visible marker installed at the position, orientation and size represented in the application. The third-, fourth- and fifth-floor markers share a visual pattern in the current configuration. For these markers, the application uses the selected room to choose the floor layout. The user must therefore verify the physical floor before scanning. Alignment can vary along a route, particularly farther from the marker.
+
+The application supports public indoor wayfinding on compatible Android devices. Its warnings identify selected changes in floor level recorded in the floor model. Outdoor or multi-building navigation, GPS positioning, voice guidance, iOS support, live obstacle detection and emergency evacuation routing are outside the scope of the study.
+
+
+CHAPTER II — REVIEWS OF RELATED LITERATURE AND STUDIES
+
+Technical Background | PDF p. 10
+Copy
+The researchers developed the Android mobile application in Unity using C#. Unity serves as the development environment for creating the floor layouts, configuring room destinations and building the user interface. AR Foundation provides the interfaces for image tracking and anchoring. On Android, the ARCore XR Plugin supplies the underlying tracking functions. The project uses Unity 6000.6.0f1, AR Foundation 6.6.2, ARCore XR Plugin 6.6.2 and Unity AI Navigation 2.0.14.
+
+Each printed QR marker is registered as a reference image in Unity. When the camera recognizes its visual pattern, AR Foundation supplies the image position and orientation. The application uses this information and a reference point defined in the floor model to place the selected floor. An AR anchor maintains the floor’s reference in the active session. Room selection is a separate operation available before a scan.
+
+Each floor is stored as a Unity prefab, a reusable model that contains its walls, walkable floor and destination objects. Each destination object identifies a room and its location relative to the floor. The application reads these objects to build its searchable room list. The floor models and their marker associations are included in the application, so destination lookup and route calculation take place on the device.
+
+Unity AI Navigation represents the modeled walkable areas as a navigation mesh (NavMesh). The application calls NavMesh.CalculatePath to calculate a route from the user’s tracked position to the selected room. Unity’s LineRenderer draws a complete route in the camera view. A dedicated top-down camera renders a separate floor map with room and hallway labels. Unity uses IL2CPP, the Android SDK and the Android NDK to build the Android application package.
+
+Related Literature and Related Studies | PDF pp. 11–23
+Editing note — Keep the reviews, citations and Figures 1–5. ARBIN’s use of arrows and Bluetooth, for example, is relevant prior work. It does not require a change because the PLMUN app uses a different method. On p. 23, for the glossary entry “People with Low Visions,” identify the participants as those of the cited VisiMark study [30] unless your own approved participant criteria also specify this population.
+
+Definition of Terms | PDF pp. 23–31
+Template — Use these entries where the glossary defines your implementation. Retain other terms used in the literature review. Remove the standalone ZXing and ScriptableObjects entries if, after editing, neither term appears in the paper.
+
+QR marker — A printed image recognized by the application as a spatial reference for placing a floor model.
+Floor prefab — A reusable Unity model containing the features and room destinations of a particular floor.
+Room target — A named object in a floor prefab that specifies a selectable destination and its position.
+AR anchor — A tracked reference used to maintain the placement of the virtual floor during an AR session.
+Navigation mesh (NavMesh) — A representation of the walkable areas in a floor model that the application uses to calculate a route.
+Minimap — A labeled top-down floor view that lets users preview a destination and see their position and route during AR navigation.
+
+
+CHAPTER III — METHODOLOGY
+
+Requirements Analysis | PDF pp. 32–33
+Editing note — Retain the account of the existing signs and requests for directions, and retain Figure 6. It illustrates the pre-existing wayfinding process. The technical changes begin with the proposed solution in Figure 7.
+
+Requirement Documentation | PDF pp. 33–35, text accompanying Figure 7
+Copy
+The application provides destination selection, map preview and AR route guidance. On opening the application, users can search for rooms or choose from the destination list. Each result identifies a room and its floor. The application builds this list from the destinations defined in the floor prefabs. Users may inspect the labeled map without enabling the camera.
+
+For AR navigation, the application requests camera access and guides the user in framing the floor marker. AR Foundation recognizes the registered image and supplies its position and orientation. The application aligns the floor prefab using its predefined marker origin and attaches it to an AR anchor. Unity AI Navigation calculates the route over the floor’s walkable surface. The LineRenderer displays the resulting path, and the modeled walls can hide sections of the line behind them. During guidance, the application can also display a warning when the user approaches a confirmed hazard near the route, such as a mapped change in floor level.
+
+Figure 7. Functional Decomposition Diagram
+Template — Use the original study title in the top box. Draw the following six branches. These are functions of the application.
+  1. Select a destination → Browse rooms | Search by prefix | Identify destination floor
+  2. Preview the floor → Locate selected room | Read map labels | Pan and zoom
+  3. Start AR guidance → Camera permission | Recognize registered marker | Align and anchor floor
+  4. Calculate a route → Obtain tracked position and target | Find path on floor NavMesh
+  5. Display directions → AR route line | Wall occlusion | Position and route on minimap
+  6. Support safe use → Privacy and safety notice | Map-only access | Mapped hazard warnings
+
+Conceptual Framework | PDF pp. 35–37, text accompanying Figure 8
+Copy
+The study uses the Input–Process–Output model. The inputs include the floor layouts, designated room locations, registered marker images and their physical placement, an ARCore-compatible Android smartphone, and the tools used to develop the application. At runtime, the user supplies the desired destination and, when AR directions are requested, a camera view of the floor marker.
+
+The process covers requirements analysis, floor and interface design, application development, testing, evaluation and implementation. The researchers model the walkable areas and destinations, configure image tracking, and integrate the map and route display. The evaluation uses separate ISO/IEC 25010:2023-based instruments for actual users and IT experts, together with an adapted HARUS questionnaire for actual users after hands-on AR use. The output is an Android application that provides a floor map and marker-based AR route guidance to a selected room.
+
+Figure 8. Conceptual Framework IPO Model
+Template — Draw three columns with arrows from left to right.
+  Input | Floor layouts, room targets, marker images and placement, destination selection, Android phone and camera, development computer, Unity/C# and Android build tools.
+  Process | Gather requirements → Model floors and configure markers → Develop map and AR routing → Conduct alpha and beta testing → Evaluate with the two ISO-based forms and adapted HARUS → Review and refine.
+  Output | Android indoor navigation application with searchable rooms, destination map preview and AR route guidance on a selected floor.
+
+System Architecture | PDF pp. 37–40, Figure 9 and component descriptions
+Copy
+The application has two entry points for navigation. The room-selection interface reads destinations from the floor models and opens a map of the selected room. The AR interface uses the Android camera and registered reference images to place a floor model in the physical building. Both use the same selected destination. Map preview is available independently of floor placement.
+
+For AR guidance, the application combines the accepted marker pose with the origin defined in the floor prefab. It creates an AR anchor for the active floor and retains its upright heading. As the user moves, Unity tracks the device position and the application updates the path on the floor’s baked NavMesh. The application draws the route when a complete path is available. A separate top-down map shows the user and route relative to the floor layout. The map uses simplified walls for readability and takes destination positions from the corresponding room targets.
+
+Figure 9. System Architecture
+Template — Draw an outer box labeled “Android application.” Place the printed marker and the user outside it. Use these four connected rows inside the box. Give the map preview its own arrow so the diagram still makes sense when the camera is off.
+  Room selection: Floor prefabs with room targets → Room catalog → Search/dropdown → Selected room and floor → Map preview.
+  AR placement: Camera + registered image library → AR Foundation image tracking → Accepted marker pose. Marker pose + selected floor mapping and authored origin → Anchored floor model.
+  Routing: Tracked device position + destination target on anchored floor + baked NavMesh → NavMesh.CalculatePath → Complete route → LineRenderer in AR.
+  Map and warnings: Separate map prefab + top-down camera → Labeled minimap. User position + route → Live minimap overlay. Confirmed hazard locations + route + user position → Proximity warning.
+
+Design of System Process | PDF pp. 40–41, text accompanying Figure 10
+Copy
+The user selects a destination through the room list or text search. The application identifies the floor and offers a map preview or AR directions. A user who only needs the room location can open the map without scanning. To obtain AR directions, the user goes to the indicated floor, enables camera access and positions the installed marker within the scan guide. After an accepted scan, the application places the floor and displays a complete route to the selected room when available. The same floor placement can be used for another room on that floor during the session. To navigate on a different floor, the user goes to that floor and scans its marker.
+
+Figure 10. Flowchart Process of the Proposed System
+Template — Use rectangles for actions and diamonds for the questions.
+  Start → Open app / first-use notice → Select room → Display room and floor → Map or AR?
+  Map → Open labeled floor map → Finish, select another room, or request AR directions.
+  AR → Already on an active placement for the selected floor? Yes → Calculate route. No → Go to destination floor → Enable AR → Camera permitted?
+  Camera denied → Map preview or retry permission. Camera permitted → Frame installed marker → Placement accepted?
+  Placement pending → Continue scan guide. Placement accepted → Place and anchor floor → Calculate route.
+  Complete path available? Yes → Display line and update route/minimap as user moves. No → Omit route line while a complete path is unavailable.
+  Another room? Same floor → Select target and recalculate. Different floor → Select new target and repeat floor placement. Finished → End.
+  Optional scan-first branch if shown in the diagram: A shared marker pattern requires a selected destination to resolve its floor.
+
+Development Procedure | PDF pp. 41–43
+Editing note — Retain the Hybrid Agile-Prototyping model and Figure 11. For the last sentence on p. 42 that promises “no bugs,” use “The researchers use the test findings to identify defects, refine the prototype and check whether the intended functions work under the tested conditions.” The implementation period and actual release date are separate facts.
+
+Testing Procedure | PDF pp. 43–44
+Editing note — Preserve the stated site, planned first semester of academic year 2026–2027 and non-probability purposive sampling. Keep the intended beneficiaries distinct from the people who actually participated. Use the following for the evaluation method. Its wording describes the protocol without assuming that data collection is complete.
+
+Copy
+The study uses non-probability purposive sampling to select participants relevant to the evaluation. The testing plan provides for alpha and beta testing. The evaluation uses three instruments. Actual users evaluate the mobile application through a questionnaire adapted from the ISO/IEC 25010:2023 Product Quality Model [35]. IT experts use a separate questionnaire based on the same model. Actual users also complete an adapted Handheld Augmented Reality Usability Scale after using the AR navigation functions [34].
+
+The hands-on task consists of selecting a destination, identifying its floor, viewing the floor map, scanning the installed marker on the indicated floor and following the displayed AR route. Actual users rate the functions they experience. IT experts assess applicable indicators through professional inspection or testing. The actual-user form covers functional suitability, performance efficiency, compatibility, interaction capability, reliability and security from the user’s perspective. The IT-expert form covers these six characteristics and also includes maintainability, flexibility and safety.
+
+Both product-quality forms use ratings from 1 (Poor) to 5 (Excellent) and provide a Not Applicable (N/A) option. A respondent may use N/A when an indicator is outside the application’s scope or cannot reasonably be assessed. For example, the application provides public access without individual user accounts, so account-based sign-in and role restrictions do not apply. Camera permission and the option to view the map without the camera are controls that an evaluator can inspect where relevant. For each respondent group, the researchers calculate each characteristic mean from valid ratings and the overall mean from all valid indicator ratings. N/A responses carry no numerical value. If a characteristic has no valid ratings, it is reported as N/A.
+
+The adapted HARUS questionnaire assesses two aspects of the handheld AR experience. Manipulability concerns how easily the user can hold and control the phone while navigating. Comprehensibility concerns how easily the user can understand the information displayed. Actual users rate 16 core statements on a seven-point scale from 1 (Strongly Disagree) to 7 (Strongly Agree). Items 1–8 address manipulability and items 9–16 address comprehensibility. The form also includes six supplementary items on marker scanning, the scan guide, destination-floor information, the minimap, hallway alignment and route-line height. The researchers report these six items individually.
+
+For the adapted HARUS core, each odd-numbered item contributes 7 minus the response, and each even-numbered item contributes the response minus 1. Each eight-item dimension score is the sum of its converted responses divided by 48 and multiplied by 100. The overall score is the sum of all 16 converted responses divided by 96 and multiplied by 100. An overall score requires 16 valid responses. Higher scores indicate better perceived handheld AR usability. The researchers report these scores separately from product-quality ratings and from the six supplementary items. The alignment and route-height items describe users’ perceptions during the task. Measuring physical error in metres would require a separate measurement procedure.
+
+Implementation Plan | PDF pp. 44–45
+Editing note — Keep Table 1’s row order, persons responsible and tentative durations. If implementation is complete, use dated records for actual durations. The following updates only the “Activity” cells that describe changed work.
+
+Table 1. Implementation Plan for the Proposed System
+Template
+  Approval from administration | Keep the existing approval activity.
+  Collection of navigational area | Map designated rooms, walkable areas, marker origins and known changes in floor level.
+  Development of the proposed system | Build floor prefabs, register reference images and integrate room search, map preview, AR placement and route guidance.
+  Testing and adjustments | Conduct alpha and beta tests of the map and AR workflows. Review observed issues and refine the prototype.
+  Deployment and validation | Use the Android build on supported devices. Administer the actual-user and IT-expert instruments and the additional HARUS questionnaire to the appropriate respondents.
+  Analysis | Summarize the two respondent groups’ product-quality ratings separately. Report adapted HARUS scores and the six supplementary navigation items separately.
+
+REFERENCES TO COMPLETE | PDF pp. 46–52
+
+Editing note — The supplied PDF cites [34] for HARUS but its reference list ends at [33]. The 2015 paper below is the source named on your adapted questionnaire. [35] supplies the ISO reference. These numbers preserve your existing [1]–[33]. If your editable master already has later entries or your department requires strict first-appearance numbering, reconcile the numbers there.
+
+[34] M. E. C. Santos, J. Polvi, T. Taketomi, G. Yamamoto, C. Sandor, and H. Kato, “Toward Standard Usability Questionnaires for Handheld Augmented Reality,” IEEE Computer Graphics and Applications, vol. 35, no. 5, pp. 66–75, 2015. https://doi.org/10.1109/MCG.2015.94
+
+[35] ISO/IEC 25010:2023, Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model, 2nd ed., 2023. https://www.iso.org/standard/78176.html
+
+BEFORE COPYING THE FINAL VERSION
+
+Record the specific floors and routes that respondents actually tried, the evaluation dates, and the actual numbers of users and IT experts from your own records. The four modeled floors establish implementation coverage. They do not establish that respondents tested all four. The study’s user-perception forms can support findings about route clarity, alignment and ease of use. A claim about time saved, distance error or successful navigation needs corresponding observations or measurements.
